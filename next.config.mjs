@@ -1,6 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   serverExternalPackages: ["@libsql/client", "tesseract.js"],
+  outputFileTracingIncludes: {
+    "/api/ocr": [
+      "./public/tessdata/**/*",
+      "./public/demo-lab-report.png",
+      "./public/demo-prescription.png",
+    ],
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },
