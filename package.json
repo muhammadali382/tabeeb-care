@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "node scripts/lint.mjs",
-    "test": "npx tsc -p tsconfig.test.json && node --test .tmp-test-build/tests/*.test.js && rm -rf .tmp-test-build"
+    "test": "npx tsc -p tsconfig.test.json && node --conditions=react-server --test .tmp-test-build/tests/*.test.js && rm -rf .tmp-test-build"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
@@ -20,6 +20,7 @@
     "next": "^15.1.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "server-only": "^0.0.1",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {

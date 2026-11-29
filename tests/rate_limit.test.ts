@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { checkRateLimit } from "../src/lib/rate_limit";
+import { checkRateLimit } from "../src/server/security/rate-limit";
 
 describe("In-Memory Sliding Window Rate Limiter", () => {
   it("allows requests within the configured window and blocks excess calls", () => {

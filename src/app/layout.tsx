@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { UserProvider } from "@/context/UserContext";
+import { UserProvider } from "@/features/auth/UserContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import "./globals.css";

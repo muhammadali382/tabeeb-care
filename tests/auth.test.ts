@@ -7,7 +7,7 @@ import {
   verifySessionToken,
   parseJsonArray,
   isValidEmail,
-} from "../src/lib/auth";
+} from "../src/server/security/auth";
 
 describe("Authentication, Password Hashing & Session Security", () => {
   it("hashes passwords with salted scrypt and verifies valid vs invalid passwords", () => {

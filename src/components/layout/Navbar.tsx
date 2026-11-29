@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useUser } from "@/context/UserContext";
+import { useUser } from "@/features/auth/UserContext";
 import {
   HeartPulse,
   Pill,
