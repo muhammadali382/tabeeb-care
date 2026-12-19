@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: { useTypeScriptCli: false },
   serverExternalPackages: ["pg", "@electric-sql/pglite", "tesseract.js"],
   outputFileTracingIncludes: {
     "/api/ocr": [
