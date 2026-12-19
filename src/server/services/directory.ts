@@ -25,7 +25,7 @@ export async function directory(actor?: Actor): Promise<Directory> {
   const { rows: slots } = await db.query<Slot>(
     `SELECT s.id,s.doctor_id,s.starts_at,s.mode
   FROM slots s JOIN doctors d ON d.user_id=s.doctor_id JOIN users u ON u.id=d.user_id
-  WHERE ${scope} AND s.starts_at>now() AND NOT EXISTS(
+  WHERE ${scope} AND NOT s.withdrawn AND s.starts_at>now() AND NOT EXISTS(
   SELECT 1 FROM appointments a WHERE a.slot_id=s.id AND a.status<>'cancelled')
   ORDER BY s.starts_at`,
     params,
