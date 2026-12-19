@@ -1,0 +1,14 @@
+.git
+.github
+.agents
+.aws
+.codex
+.env*
+*.db*
+*.bundle
+.data
+.next
+docs
+node_modules
+*.tsbuildinfo
+*.log

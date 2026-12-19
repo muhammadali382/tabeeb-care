@@ -16,7 +16,8 @@
     "db:migrate": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/migrate.ts",
     "predev": "npm run db:migrate",
     "admin:create": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/admin.ts",
-    "db:import": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/import-legacy.ts"
+    "db:import": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/import-legacy.ts",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.3.16",
