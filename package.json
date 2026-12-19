@@ -14,7 +14,8 @@
     "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build",
     "db:migrate": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/migrate.ts",
-    "predev": "npm run db:migrate"
+    "predev": "npm run db:migrate",
+    "admin:create": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/admin.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.3.16",

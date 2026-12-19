@@ -1,245 +1,89 @@
 "use client";
-
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import type { User, HealthProfile } from "@/types";
-
 export type { User, HealthProfile };
-
-interface UserContextType {
+type Account = { user: User; profile: HealthProfile };
+interface State {
   user: User | null;
   profile: HealthProfile | null;
   isLoading: boolean;
-  login: (user: User, profile?: HealthProfile) => void;
+  login: (user: User, profile: HealthProfile) => void;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  updateProfile: (profile: Partial<HealthProfile>) => Promise<boolean>;
+  updateProfile: (fields: Partial<HealthProfile>) => Promise<boolean>;
 }
-
-const UserContext = createContext<UserContextType | undefined>(undefined);
-
-const LOCAL_STORAGE_KEY = "tabibcare_user";
-const PROFILE_STORAGE_KEY = "tabibcare_profile";
-
+const Context = createContext<State | null>(null);
 export function UserProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<HealthProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const persistProfileLocally = (nextProfile: HealthProfile | null) => {
-    if (typeof window === "undefined") return;
-    if (nextProfile) {
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProfile));
-    } else {
-      localStorage.removeItem(PROFILE_STORAGE_KEY);
-    }
-  };
-
-  const readCachedProfile = (): HealthProfile | null => {
-    if (typeof window === "undefined") return null;
+  const [account, setAccount] = useState<Account | null>(null);
+  const [isLoading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const refreshProfile = useCallback(async () => {
     try {
-      const cached = localStorage.getItem(PROFILE_STORAGE_KEY);
-      if (cached) return JSON.parse(cached) as HealthProfile;
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (!res.ok && res.status !== 401) throw Error();
+      setAccount(res.ok ? await res.json() : null);
+      setError("");
     } catch {
-      // ignore malformed cache
-    }
-    return null;
-  };
-
-  const fetchProfile = useCallback(async (userId: number) => {
-    try {
-      const res = await fetch(`/api/profile?userId=${userId}`, {
-        credentials: "include",
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.profile) {
-          setProfile(data.profile);
-          persistProfileLocally(data.profile);
-        }
-      } else {
-        const cached = readCachedProfile();
-        if (cached) {
-          setProfile(cached);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to fetch profile in context:", err);
-      const cached = readCachedProfile();
-      if (cached) {
-        setProfile(cached);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const initializeSession = async () => {
-      try {
-        if (typeof document !== "undefined") {
-          document.documentElement.lang = "en";
-          document.documentElement.dir = "ltr";
-        }
-
-        // Verify signed HttpOnly session cookie with server
-        const res = await fetch("/api/auth/me", {
-          credentials: "include",
-          cache: "no-store",
-        });
-
-        if (cancelled) return;
-
-        if (res.ok) {
-          const data = await res.json();
-          if (data.authenticated && data.user) {
-            setUser(data.user);
-            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data.user));
-            if (data.profile) {
-              setProfile(data.profile);
-              persistProfileLocally(data.profile);
-            } else {
-              const cached = readCachedProfile();
-              if (cached) setProfile(cached);
-            }
-          } else {
-            setUser(null);
-            setProfile(null);
-            localStorage.removeItem(LOCAL_STORAGE_KEY);
-            localStorage.removeItem(PROFILE_STORAGE_KEY);
-          }
-        } else if (res.status === 401) {
-          setUser(null);
-          setProfile(null);
-          localStorage.removeItem(LOCAL_STORAGE_KEY);
-          localStorage.removeItem(PROFILE_STORAGE_KEY);
-        } else {
-          const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-          if (stored) {
-            const parsedUser = JSON.parse(stored) as User;
-            setUser(parsedUser);
-            const cached = readCachedProfile();
-            if (cached) setProfile(cached);
-          }
-        }
-      } catch (err) {
-        console.error("Failed to initialize user session:", err);
-        if (!cancelled) {
-          try {
-            const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-            if (stored) {
-              setUser(JSON.parse(stored) as User);
-              const cached = readCachedProfile();
-              if (cached) setProfile(cached);
-            }
-          } catch {
-            // ignore
-          }
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    initializeSession();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const login = (newUser: User, initialProfile?: HealthProfile) => {
-    setUser(newUser);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newUser));
-    }
-    if (initialProfile) {
-      setProfile(initialProfile);
-      persistProfileLocally(initialProfile);
-    } else {
-      fetchProfile(newUser.id);
-    }
-  };
-
-  const logout = async () => {
-    try {
-      await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (err) {
-      console.error("Failed to call logout endpoint:", err);
+      setAccount(null);
+      setError("Unable to confirm your session. Please reload to retry.");
     } finally {
-      setUser(null);
-      setProfile(null);
-      if (typeof window !== "undefined") {
-        localStorage.removeItem(LOCAL_STORAGE_KEY);
-        localStorage.removeItem(PROFILE_STORAGE_KEY);
-      }
+      setLoading(false);
     }
-  };
-
-  const refreshProfile = async () => {
-    if (user?.id) {
-      await fetchProfile(user.id);
-    }
-  };
-
-  const updateProfile = async (updatedFields: Partial<HealthProfile>): Promise<boolean> => {
-    if (!user) return false;
+  }, []);
+  useEffect(() => {
     try {
-      const merged = {
-        userId: user.id,
-        age: updatedFields.age !== undefined ? updatedFields.age : profile?.age ?? null,
-        gender: updatedFields.gender !== undefined ? updatedFields.gender : profile?.gender ?? null,
-        conditions: updatedFields.conditions ?? profile?.conditions ?? [],
-        allergies: updatedFields.allergies ?? profile?.allergies ?? [],
-        current_medications:
-          updatedFields.current_medications ?? profile?.current_medications ?? [],
-      };
-
+      for (const key of ["tabibcare_user", "tabibcare_profile"]) localStorage.removeItem(key);
+    } catch {}
+    void refreshProfile();
+  }, [refreshProfile]);
+  async function logout() {
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) throw Error();
+      setAccount(null);
+      location.replace("/");
+    } catch {
+      setError("Sign out failed. Please retry before leaving this device.");
+    }
+  }
+  async function updateProfile(fields: Partial<HealthProfile>) {
+    if (!account) return false;
+    try {
       const res = await fetch("/api/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(merged),
+        body: JSON.stringify({ ...account.profile, ...fields }),
       });
-
-      if (res.ok) {
-        const data = await res.json();
-        setProfile(data.profile);
-        persistProfileLocally(data.profile);
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error("Failed to update profile:", err);
+      if (!res.ok) return false;
+      setAccount({ ...account, profile: (await res.json()).profile });
+      return true;
+    } catch {
       return false;
     }
-  };
-
+  }
   return (
-    <UserContext.Provider
+    <Context.Provider
       value={{
-        user,
-        profile,
+        user: account?.user ?? null,
+        profile: account?.profile ?? null,
         isLoading,
-        login,
+        login: (user, profile) => setAccount({ user, profile }),
         logout,
         refreshProfile,
         updateProfile,
       }}
     >
+      {error && (
+        <p role="alert" className="p-3 text-center bg-amber-50 text-amber-800">
+          {error}
+        </p>
+      )}
       {children}
-    </UserContext.Provider>
+    </Context.Provider>
   );
 }
-
 export function useUser() {
-  const context = useContext(UserContext);
-  if (context === undefined) {
-    throw new Error("useUser must be used within a UserProvider");
-  }
-  return context;
+  const state = useContext(Context);
+  if (!state) throw Error("UserProvider missing");
+  return state;
 }

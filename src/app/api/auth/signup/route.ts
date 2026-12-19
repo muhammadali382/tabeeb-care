@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
             ...NO_STORE_HEADERS,
             "Retry-After": String(rate.retryAfterSeconds),
           },
-        }
+        },
       );
     }
 
@@ -26,9 +26,9 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json(
       { success: true, user, profile },
-      { headers: NO_STORE_HEADERS }
+      { headers: NO_STORE_HEADERS },
     );
-    setSessionCookie(response, user);
+    await setSessionCookie(response, user);
     return response;
   } catch (error: unknown) {
     return handleApiError(error, "Signup API error");

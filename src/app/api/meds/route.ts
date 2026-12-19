@@ -6,19 +6,16 @@ import { handleApiError, NO_STORE_HEADERS } from "@/server/services/errors";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = getSessionFromRequest(req);
-    if (!session) {
+    const session = await getSessionFromRequest(req);
+    if (!session || session.role !== "patient") {
       return NextResponse.json(
         { error: "Authentication required" },
-        { status: 401, headers: NO_STORE_HEADERS }
+        { status: 401, headers: NO_STORE_HEADERS },
       );
     }
 
     const checks = await getMedsHistory(session.sub);
-    return NextResponse.json(
-      { success: true, checks },
-      { headers: NO_STORE_HEADERS }
-    );
+    return NextResponse.json({ success: true, checks }, { headers: NO_STORE_HEADERS });
   } catch (error: unknown) {
     return handleApiError(error, "Meds GET error");
   }
@@ -26,11 +23,11 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const session = getSessionFromRequest(req);
-    if (!session) {
+    const session = await getSessionFromRequest(req);
+    if (!session || session.role !== "patient") {
       return NextResponse.json(
         { error: "Authentication required" },
-        { status: 401, headers: NO_STORE_HEADERS }
+        { status: 401, headers: NO_STORE_HEADERS },
       );
     }
 
@@ -45,16 +42,13 @@ export async function POST(req: NextRequest) {
             ...NO_STORE_HEADERS,
             "Retry-After": String(rate.retryAfterSeconds),
           },
-        }
+        },
       );
     }
 
     const body = await req.json();
     const data = await analyzeMedications(session.sub, body?.medications);
-    return NextResponse.json(
-      { success: true, data },
-      { headers: NO_STORE_HEADERS }
-    );
+    return NextResponse.json({ success: true, data }, { headers: NO_STORE_HEADERS });
   } catch (error: unknown) {
     return handleApiError(error, "Meds API error");
   }

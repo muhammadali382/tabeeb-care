@@ -1,4 +1,6 @@
 import "server-only";
+import { getDb } from "../db/client";
+import type { Role } from "@/types";
 import crypto from "crypto";
 import type { NextRequest, NextResponse } from "next/server";
 
@@ -19,6 +21,7 @@ export interface SessionUser {
 }
 
 export interface SessionPayload {
+  nonce: string;
   sub: number;
   name: string;
   email: string;
@@ -32,9 +35,9 @@ function getSessionSecret(): string {
     return configured;
   }
 
-  if (process.env.VERCEL) {
+  if (process.env.VERCEL || process.env.NODE_ENV === "production") {
     throw new SessionConfigError(
-      "Session signing secret is not configured. Set SESSION_SECRET (at least 16 characters) in Vercel Environment Variables."
+      "Session signing secret is not configured. Set SESSION_SECRET (at least 16 characters) in Vercel Environment Variables.",
     );
   }
 
@@ -53,7 +56,7 @@ export function hashPassword(password: string): string {
 
 export function verifyPassword(
   password: string,
-  storedHash: string
+  storedHash: string,
 ): { valid: boolean; needsRehash: boolean } {
   if (!storedHash) {
     return { valid: false, needsRehash: false };
@@ -86,6 +89,7 @@ export function verifyPassword(
 export function createSessionToken(user: SessionUser): string {
   const now = Math.floor(Date.now() / 1000);
   const payload: SessionPayload = {
+    nonce: crypto.randomUUID(),
     sub: user.id,
     name: user.name,
     email: user.email,
@@ -130,7 +134,7 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
 
   try {
     const decoded = JSON.parse(
-      Buffer.from(payloadB64, "base64url").toString("utf8")
+      Buffer.from(payloadB64, "base64url").toString("utf8"),
     ) as SessionPayload;
 
     if (
@@ -151,13 +155,42 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
   }
 }
 
-export function getSessionFromRequest(req: NextRequest): SessionPayload | null {
-  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-  return verifySessionToken(token);
+function digest(token: string) {
+  return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-export function setSessionCookie(res: NextResponse, user: SessionUser): void {
+export async function resolveSession(token?: string) {
+  const payload = verifySessionToken(token);
+  if (!payload || !token) return null;
+  const {
+    rows: [account],
+  } = await (
+    await getDb()
+  ).query<{ role: Role }>(
+    "SELECT role FROM sessions s JOIN users u ON u.id=s.user_id WHERE token_hash=$1 AND user_id=$2 AND expires_at>now() AND u.active",
+    [digest(token), payload.sub],
+  );
+  return account ? { ...payload, role: account.role } : null;
+}
+export function getSessionFromRequest(req: NextRequest) {
+  return resolveSession(req.cookies.get(SESSION_COOKIE_NAME)?.value);
+}
+export async function revokeSession(req: NextRequest) {
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (token)
+    await (
+      await getDb()
+    ).query("DELETE FROM sessions WHERE token_hash=$1 OR expires_at<=now()", [digest(token)]);
+}
+export async function setSessionCookie(res: NextResponse, user: SessionUser) {
   const token = createSessionToken(user);
+  await (
+    await getDb()
+  ).query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)", [
+    digest(token),
+    user.id,
+    new Date(Date.now() + SESSION_TTL_SECONDS * 1000),
+  ]);
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -177,11 +210,7 @@ export function clearSessionCookie(res: NextResponse): void {
   });
 }
 
-export function parseJsonArray(
-  val: unknown,
-  maxItems = 50,
-  maxItemLength = 100
-): string[] {
+export function parseJsonArray(val: unknown, maxItems = 50, maxItemLength = 100): string[] {
   let rawItems: string[] = [];
 
   if (Array.isArray(val)) {
@@ -205,9 +234,7 @@ export function parseJsonArray(
     }
   }
 
-  return rawItems
-    .slice(0, maxItems)
-    .map((item) => item.slice(0, maxItemLength));
+  return rawItems.slice(0, maxItems).map((item) => item.slice(0, maxItemLength));
 }
 
 export function isValidEmail(email: string): boolean {

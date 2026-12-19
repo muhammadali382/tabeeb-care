@@ -5,11 +5,11 @@ import { handleApiError, NO_STORE_HEADERS } from "@/server/services/errors";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = getSessionFromRequest(req);
+    const session = await getSessionFromRequest(req);
     if (!session) {
       return NextResponse.json(
         { authenticated: false, user: null, profile: null },
-        { status: 401, headers: NO_STORE_HEADERS }
+        { status: 401, headers: NO_STORE_HEADERS },
       );
     }
 
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     if (!found) {
       const response = NextResponse.json(
         { authenticated: false, user: null, profile: null },
-        { status: 401, headers: NO_STORE_HEADERS }
+        { status: 401, headers: NO_STORE_HEADERS },
       );
       clearSessionCookie(response);
       return response;
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
         user: found.user,
         profile: found.profile,
       },
-      { headers: NO_STORE_HEADERS }
+      { headers: NO_STORE_HEADERS },
     );
   } catch (error: unknown) {
     return handleApiError(error, "Auth session check error");

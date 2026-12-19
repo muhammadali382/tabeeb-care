@@ -11,19 +11,16 @@ import { handleApiError, NO_STORE_HEADERS } from "@/server/services/errors";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = getSessionFromRequest(req);
-    if (!session) {
+    const session = await getSessionFromRequest(req);
+    if (!session || session.role !== "patient") {
       return NextResponse.json(
         { error: "Authentication required" },
-        { status: 401, headers: NO_STORE_HEADERS }
+        { status: 401, headers: NO_STORE_HEADERS },
       );
     }
 
     const sessions = await getTriageHistory(session.sub);
-    return NextResponse.json(
-      { success: true, sessions },
-      { headers: NO_STORE_HEADERS }
-    );
+    return NextResponse.json({ success: true, sessions }, { headers: NO_STORE_HEADERS });
   } catch (error: unknown) {
     return handleApiError(error, "Triage GET error");
   }
@@ -31,11 +28,11 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const session = getSessionFromRequest(req);
-    if (!session) {
+    const session = await getSessionFromRequest(req);
+    if (!session || session.role !== "patient") {
       return NextResponse.json(
         { error: "Authentication required" },
-        { status: 401, headers: NO_STORE_HEADERS }
+        { status: 401, headers: NO_STORE_HEADERS },
       );
     }
 
@@ -45,10 +42,7 @@ export async function POST(req: NextRequest) {
 
     if (saveSession) {
       await saveTriageSession(session.sub, sanitizedMessages, triageLevel);
-      return NextResponse.json(
-        { success: true, saved: true },
-        { headers: NO_STORE_HEADERS }
-      );
+      return NextResponse.json({ success: true, saved: true }, { headers: NO_STORE_HEADERS });
     }
 
     const ip = getClientIp(req);
@@ -62,14 +56,11 @@ export async function POST(req: NextRequest) {
             ...NO_STORE_HEADERS,
             "Retry-After": String(rate.retryAfterSeconds),
           },
-        }
+        },
       );
     }
 
-    const readableStream = await streamTriageConsultation(
-      session.sub,
-      sanitizedMessages
-    );
+    const readableStream = await streamTriageConsultation(session.sub, sanitizedMessages);
 
     return new Response(readableStream, {
       headers: {

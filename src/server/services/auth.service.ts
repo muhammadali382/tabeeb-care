@@ -50,6 +50,7 @@ export async function loginUser(
 }
 
 export async function signupUser(input: {
+  role?: unknown;
   name?: unknown;
   email?: unknown;
   password?: unknown;
@@ -71,8 +72,8 @@ export async function signupUser(input: {
     throw new ServiceError("Please enter a valid email address.", 400);
   }
 
-  if (rawPassword.length < 6 || rawPassword.length > 128) {
-    throw new ServiceError("Password must be between 6 and 128 characters long.", 400);
+  if (rawPassword.length < 10 || rawPassword.length > 128) {
+    throw new ServiceError("Password must be between 10 and 128 characters long.", 400);
   }
 
   let parsedAge: number | null = null;
@@ -108,11 +109,11 @@ export async function signupUser(input: {
     const {
       rows: [created],
     } = await tx.query<User>(
-      "INSERT INTO users(name,email,password) VALUES($1,$2,$3) ON CONFLICT(email) DO NOTHING RETURNING id,name,email,role",
-      [cleanName, cleanEmail, passwordHash],
+      "INSERT INTO users(name,email,password,role) VALUES($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING RETURNING id,name,email,role",
+      [cleanName, cleanEmail, passwordHash, input.role === "doctor" ? "doctor" : "patient"],
     );
     if (!created) throw new ServiceError("This email is already registered.", 409);
-    await upsertHealthProfile(created.id, profile, tx);
+    if (created.role === "patient") await upsertHealthProfile(created.id, profile, tx);
     return created;
   });
 
