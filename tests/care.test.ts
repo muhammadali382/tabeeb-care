@@ -1,3 +1,4 @@
+import { confirmPayment, startCheckout } from "../src/server/services/checkout";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest, NextResponse } from "next/server";
@@ -26,7 +27,14 @@ async function session(user: User) {
   const token = response.cookies.get(SESSION_COOKIE_NAME)!.value;
   return { token, headers: { cookie: SESSION_COOKIE_NAME + "=" + token } };
 }
-test("patient, doctor and admin share only authorized visit data", async () => {
+test("patient, doctor and admin share only authorized visit data", async (t) => {
+  Object.assign(process.env, {
+    VIDEO_ROOM_BASE: "https://video.example.invalid/room/",
+    CHECKOUT_URL: "https://example.invalid/start",
+    CHECKOUT_ORIGIN: "https://pay.example.invalid",
+    CHECKOUT_SECRET: "test",
+    PAYMENT_CALLBACK_SECRET: "callback",
+  });
   await migrate();
   await migrate();
   const db = await getDb();
@@ -96,6 +104,7 @@ test("patient, doctor and admin share only authorized visit data", async () => {
   const attempts = await Promise.allSettled([applyCommand(p, book), applyCommand(p, book)]);
   assert.equal(attempts.filter((t) => t.status === "fulfilled").length, 1);
   const visit = (await workspace(d)).visits[0];
+  assert.ok(visit.video?.startsWith("https://video.example.invalid/room/"));
   assert.equal(visit.shared_profile?.age, 35);
   assert.equal((await download(doctor)).status, 200);
   assert.equal((await workspace(other)).visits.length, 0);
@@ -126,6 +135,47 @@ test("patient, doctor and admin share only authorized visit data", async () => {
   await applyCommand(p, { action: "review", appointment, rating: 5, comment: "Good" });
   await applyCommand(admin, { action: "publish", appointment, publish: true });
   assert.equal((await directory()).doctors.find((x) => x.id === d.sub)?.reviews, 1);
+  await applyCommand(p, {
+    action: "family",
+    relationship: "Child",
+    name: "Demo",
+    birth: "2019-01-01",
+    consent: true,
+  });
+  const dependent = (await workspace(p)).dependents[0].id;
+  await applyCommand(p, { action: "remind", label: "Demo", time: "09:30" });
+  assert.equal((await workspace(p)).reminders.length, 1);
+  await applyCommand(d, schedule);
+  await applyCommand(d, {
+    ...schedule,
+    start: new Date(Date.parse(schedule.start) + 1800000).toISOString(),
+  });
+  const [a, b] = (await workspace(d)).slots;
+  await applyCommand(p, { ...book, slot: a.id, dependent });
+  const familyVisit = (await workspace(p)).visits[0];
+  assert.equal(familyVisit.shared_profile, null);
+  await applyCommand(p, { action: "reschedule", slot: b.id, appointment: familyVisit.id });
+  await applyCommand(p, { action: "cancel", appointment: familyVisit.id });
+  await applyCommand(p, { ...book, slot: b.id });
+  const online = (await workspace(p)).visits[0].id;
+  await db.query("UPDATE slots SET starts_at=starts_at-interval '1 day' WHERE id=$1", [b.id]);
+  await applyCommand(d, { ...finish, appointment: online });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ url: "https://pay.example.invalid/session" }),
+  );
+  await assert.rejects(startCheckout(other.sub, online));
+  assert.equal(await startCheckout(p.sub, online), "https://pay.example.invalid/session");
+  const paid = {
+    appointment: online,
+    amount: 800,
+    reference: crypto.randomUUID(),
+    status: "paid",
+    currency: "PKR",
+  };
+  await assert.rejects(confirmPayment({ ...paid, amount: 100 }));
+  await confirmPayment(paid);
+  await confirmPayment(paid);
+  assert.equal((await workspace(p)).visits.find((v) => v.id === online)?.method, "online");
   assert.equal((await resolveSession(token))?.role, "patient");
   await revokeSession(new NextRequest("http://localhost", { headers }));
   assert.equal(await resolveSession(token), null);

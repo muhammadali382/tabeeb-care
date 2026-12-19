@@ -37,6 +37,8 @@ export interface DocumentInfo {
 export interface Visit extends Omit<Slot, "id"> {
   id: number;
   slot_id: number;
+  video?: string;
+  checkout?: boolean;
   patient: string;
   doctor: string;
   clinic: string;

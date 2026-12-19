@@ -184,7 +184,7 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       requireState(
         (
           await tx.query(
-            "INSERT INTO slots(doctor_id,starts_at,mode) SELECT user_id,$2,$3 FROM doctors WHERE user_id=$1 AND state='approved' RETURNING id",
+            "INSERT INTO slots(doctor_id,starts_at,mode) SELECT user_id,$2,$3 FROM doctors WHERE user_id=$1 AND state='approved' ON CONFLICT(doctor_id,starts_at) DO UPDATE SET withdrawn=false,mode=excluded.mode WHERE slots.withdrawn RETURNING id",
             [me, c.start, c.mode],
           )
         ).rows.length,
@@ -195,6 +195,7 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
     }
     case "withdraw":
       only("doctor");
+      await tx.query("SELECT id FROM slots WHERE doctor_id=$1 AND id=$2 FOR UPDATE", [me, c.id]);
       requireState(
         (
           await tx.query(

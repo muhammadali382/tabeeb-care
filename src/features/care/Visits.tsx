@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Visit, Workspace } from "@/types/care";
-import { dateTime, values, type Send, today } from "./client";
+import { request, dateTime, values, type Send, today } from "./client";
 import { useLanguage } from "@/components/layout/Language";
 
 function SignOff({ visit, send }: { visit: Visit; send: Send }) {
@@ -90,6 +90,8 @@ function VisitCard({
   send: Send;
 }) {
   const appointment = v.id;
+  const [paymentError, setPaymentError] = useState("");
+  const [paying, setPaying] = useState(false);
   const options = data.slots.filter((s) => s.doctor_id === v.doctor_id);
   const profile = v.shared_profile;
   const { t } = useLanguage();
@@ -107,6 +109,36 @@ function VisitCard({
         </div>
         <span className="tag capitalize">{v.status}</span>
       </div>
+      {v.video && (
+        <a className="primary" href={v.video} target="_blank" rel="noreferrer">
+          Join video visit · opens external service
+        </a>
+      )}
+      {v.checkout && (
+        <button
+          className="primary"
+          disabled={paying}
+          onClick={async () => {
+            setPaying(true);
+            try {
+              const { url } = await request<{ url: string }>("/api/payments", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ appointment }),
+              });
+              location.assign(url);
+            } catch {
+              setPaymentError(
+                "Unable to start payment. Refresh and check your receipt before retrying.",
+              );
+              setPaying(false);
+            }
+          }}
+        >
+          Pay PKR {v.fee} online
+        </button>
+      )}
+      {paymentError && <p role="alert">{paymentError}</p>}
       {v.reason && (
         <p className="whitespace-pre-wrap">
           <b>Reason for visit</b>

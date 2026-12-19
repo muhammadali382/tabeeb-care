@@ -147,13 +147,13 @@ export default function Home() {
           <details className="mt-4">
             <summary>What does an online visit include?</summary>
             <p>
-              Use your appointment thread to talk with your doctor by text. Video calls are not
-              included.
+              Use your appointment thread to talk with your doctor by text. Practices with video
+              enabled can also provide an external call link.
             </p>
           </details>
           <details className="mt-4">
             <summary>How do I pay?</summary>
-            <p>Pay the practice directly. Your doctor can record a receipt after the visit.</p>
+            <p>Pay the practice directly or use online checkout when available.</p>
           </details>
           <details className="mt-4">
             <summary>Who can see my reports?</summary>

@@ -1,3 +1,4 @@
+import { checkoutConfigured } from "./checkout";
 import "server-only";
 import { getDb } from "../db/client";
 import type { Actor, Directory, Doctor, Slot, Visit, Workspace } from "@/types/care";
@@ -76,8 +77,8 @@ export async function workspace(actor: Actor): Promise<Workspace> {
   }
   const owner =
     actor.role === "patient" ? "a.patient_id=$1" : "s.doctor_id=$1 AND d.state='approved'";
-  result.visits = await select<Visit>(
-    `SELECT a.id,a.status,a.slot_id,a.fee,s.doctor_id,s.mode,s.starts_at,d.clinic,
+  const records = await select<Visit & { room_id: string }>(
+    `SELECT a.room_id,a.id,a.status,a.slot_id,a.fee,s.doctor_id,s.mode,s.starts_at,d.clinic,
   COALESCE(f.name,p.name) AS patient,doc.name AS doctor,
   CASE WHEN a.status<>'cancelled' THEN a.reason ELSE '' END AS reason,
   CASE WHEN a.status<>'cancelled' THEN a.shared_profile END AS shared_profile,
@@ -94,5 +95,19 @@ export async function workspace(actor: Actor): Promise<Workspace> {
  WHERE ${owner} ORDER BY (a.status='booked') DESC,s.starts_at`,
     [actor.sub],
   );
+
+  result.visits = records.map(({ room_id, ...v }) => {
+    const base = process.env.VIDEO_ROOM_BASE;
+    if (base?.startsWith("https://") && v.status === "booked" && v.mode === "online") {
+      v.video = new URL(room_id, base.replace(/\/?$/, "/")).href;
+    }
+    v.checkout =
+      actor.role === "patient" &&
+      checkoutConfigured() &&
+      v.status === "completed" &&
+      !v.method &&
+      v.fee > 0;
+    return v;
+  });
   return result;
 }
