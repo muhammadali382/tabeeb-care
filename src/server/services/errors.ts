@@ -34,7 +34,7 @@ export function handleApiError(error: unknown, logLabel: string): NextResponse {
   if (error instanceof DatabaseConfigError || error instanceof SessionConfigError) {
     return NextResponse.json({ error: error.message }, { status: 503, headers: NO_STORE_HEADERS });
   }
-  console.error(`${logLabel}:`, error instanceof Error ? error.message : "unknown error");
+  console.error(logLabel, error instanceof Error ? error.name : "unknown error");
   return NextResponse.json(
     { error: "Internal server error. Please try again." },
     { status: 500, headers: NO_STORE_HEADERS },

@@ -1,82 +1,53 @@
-import React from "react";
 import Link from "next/link";
-import { ShieldCheck, Lock, Database, FileText, ArrowLeft } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/Card";
-
-export default function PrivacyPage() {
+export default function Privacy() {
   return (
-    <div className="max-w-4xl mx-auto space-y-6 py-2">
-      <div className="space-y-2 border-b border-slate-200 pb-5">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-800"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Home</span>
-        </Link>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Privacy Policy
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500">
-              How TabeebCare handles your health profile, triage logs, and medication data.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <Card className="rounded-2xl border-slate-200 shadow-sm">
-        <CardContent className="p-5 sm:p-8 space-y-6 text-sm text-slate-700 leading-relaxed">
-          <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Database className="w-4 h-4 text-teal-600" />
-              <span>1. Information You Provide</span>
-            </h2>
-            <p>
-              When you register and use TabeebCare, we store your account details (name and email address), optional health profile fields (age, gender, chronic conditions, drug allergies, and current medications), symptom triage transcripts, and medication schedule checks so you can review your history across sessions.
-            </p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Lock className="w-4 h-4 text-teal-600" />
-              <span>2. Authentication & Session Security</span>
-            </h2>
-            <p>
-              Passwords are salted and hashed with Node.js <code className="px-1.5 py-0.5 rounded bg-slate-100 text-xs">scrypt</code>. Authenticated sessions use signed <code className="px-1.5 py-0.5 rounded bg-slate-100 text-xs">HttpOnly</code> cookies to prevent client-side script access to session tokens.
-            </p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-teal-600" />
-              <span>3. Document OCR & Voice Processing</span>
-            </h2>
-            <p>
-              Uploaded prescription or lab report images are processed with local server-side OCR to extract text for clinical structuring. Voice dictation audio is transcribed on demand and is not retained as raw audio files.
-            </p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900">4. Your Control</h2>
-            <p>
-              You can update or clear your conditions, allergies, and medications at any time from your{" "}
-              <Link href="/profile" className="text-teal-700 font-semibold hover:underline">
-                Health Profile
-              </Link>{" "}
-              page, and export your consultation records from{" "}
-              <Link href="/history" className="text-teal-700 font-semibold hover:underline">
-                History
-              </Link>
-              .
-            </p>
-          </section>
-        </CardContent>
-      </Card>
-    </div>
+    <article className="stack panel max-w-3xl mx-auto leading-relaxed">
+      <h1 className="headline">How TabeebCare uses your information</h1>
+      <p>
+        This build is for testing. Use fictional records until the operator completes clinical,
+        privacy and security reviews.
+      </p>
+      <h2 className="font-bold">Your records</h2>
+      <p>
+        The application stores account details, family profiles, appointments, visit messages,
+        shared health information, signed notes, prescriptions, reminders, AI history and payment
+        records in its database. Uploaded files in My documents remain there after the visit. File
+        downloads and account actions can appear in activity logs.
+      </p>
+      <h2 className="font-bold">What you share</h2>
+      <p>
+        Your doctor sees the reason for the visit. At booking, you can include a snapshot of your
+        profile and a document. The snapshot stays with a completed visit. Access to the attached
+        file ends when the booking closes. A downloaded copy may remain with the recipient. Updating
+        your profile does not rewrite past visits.
+      </p>
+      <p>
+        Approved doctor profiles, registration numbers, fees, available times and moderated ratings
+        appear in search. Administrators review registrations, account details, feedback and
+        activity logs. Keep private details out of reviews.
+      </p>
+      <h2 className="font-bold">Optional services</h2>
+      <p>
+        For AI tools, Groq receives the content you submit and relevant profile details. Image
+        scanning runs on the application server. AI analysis sends the extracted text to Groq.
+        Dictation uses Groq or your browser’s speech service. Remove identifiers where possible. A
+        doctor can request an AI summary of your visit reason only if you opt in at booking.
+      </p>
+      <p>
+        When enabled, the email service receives your address and a one-time link. Hosted checkout
+        receives a visit identifier and amount. Video opens a separate provider. Check the
+        practice’s arrangements before using external services.
+      </p>
+      <h2 className="font-bold">Managing your data</h2>
+      <p>
+        Use your{" "}
+        <Link className="underline" href="/dashboard">
+          dashboard
+        </Link>{" "}
+        to update your profile, download documents and export AI history. The app uses a session
+        cookie and remembers language and notice preferences in your browser. Sign out on shared
+        devices. Ask the operator about retention and deletion before entering personal information.
+      </p>
+    </article>
   );
 }

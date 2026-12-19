@@ -56,7 +56,7 @@ export default function ProtocolsPage() {
               Clinical Triage Protocols
             </h1>
             <p className="text-xs sm:text-sm text-slate-500">
-              Transparent WHO-inspired reference protocols powering TabeebCare&apos;s RAG safety layer.
+              Reference notes used by the symptom assistant. These notes require clinical review.
             </p>
           </div>
         </div>

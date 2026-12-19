@@ -43,7 +43,7 @@ export function ExplainabilityModal({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
-                Why This Result? Clinical RAG Explainability
+                How the assistant used your information
               </h3>
               <p className="text-[11px] text-slate-500 truncate">
                 Transparent grounding in WHO-inspired clinical triage protocols

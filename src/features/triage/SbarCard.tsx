@@ -83,7 +83,7 @@ export function SbarCard({
 
   const displayRecommendation =
     structuredReport?.recommendations_en ||
-    "Physical examination, vital signs verification (BP, Heart Rate, SpO2, Blood Glucose), and clinical diagnostic workup as indicated by physician.";
+    "Ask your doctor which next steps apply to you.";
 
   const displayDoctorQuestions = structuredReport?.questions_for_doctor_en || [];
 
@@ -216,7 +216,7 @@ Prepared via TabeebCare Clinical Navigation Platform
             </div>
             <div className="text-left sm:text-right text-xs text-slate-500 font-mono">
               <p>Date: {new Date().toLocaleDateString("en-GB")}</p>
-              <p className="text-[11px] text-slate-400">Protocol: WHO-Inspired RAG</p>
+              <p className="text-[11px] text-slate-400">AI draft for discussion</p>
             </div>
           </div>
 

@@ -206,7 +206,7 @@ function VisitCard({
             {t("Visit messages", "پیغامات", "Paighamat")} ({v.messages.length})
           </summary>
           <div className="stack">
-            <p className="muted">For non-urgent questions. Refresh to check for replies.</p>
+            <p className="muted">For non-urgent questions. Replies refresh every 15 seconds.</p>
             {v.messages.map((m) => (
               <div key={m.id} className="bg-slate-50 rounded-xl p-3">
                 <p className="muted">

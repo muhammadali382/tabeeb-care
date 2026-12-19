@@ -190,6 +190,8 @@ export async function analyzeLabReport(userId: number, reportTextRaw: unknown) {
     );
   }
 
+  if (reportTextRaw.length > 4000)
+    throw new ServiceError("Review one section at a time, up to 4000 characters.");
   let profileContext = "No recorded patient profile.";
   try {
     const found = await findUserWithProfileById(userId);
@@ -228,7 +230,24 @@ Analyze all lab values and findings above, classify each marker as high, low, or
 
   const rawContent = completion.choices[0]?.message?.content || "{}";
   try {
-    return JSON.parse(rawContent) as Record<string, unknown>;
+    return z
+      .object({
+        report_title: z.string(),
+        overall_status: z.enum(["urgent", "attention_needed", "normal"]),
+        summary_en: z.string(),
+        markers: z.array(
+          z.object({
+            name: z.string(),
+            value: z.string(),
+            reference_range: z.string(),
+            status: z.enum(["high", "low", "normal"]),
+            explanation_en: z.string(),
+          }),
+        ),
+        profile_alerts: z.array(z.string()).optional(),
+        next_steps_en: z.string(),
+      })
+      .parse(JSON.parse(rawContent));
   } catch {
     throw new ServiceError("Failed to parse structured lab report analysis", 500);
   }
