@@ -31,3 +31,13 @@ out/
 *.log
 .vscode/
 .idea/
+
+# Private local PostgreSQL data and generated handoffs
+.data/
+*.bundle
+*.db-*
+.env.*
+!.env.example
+coverage/
+playwright-report/
+test-results/
