@@ -36,6 +36,7 @@ const command = z.discriminatedUnion("action", [
     reason: text(3000),
     dependent: id.optional(),
     share: z.boolean(),
+    draftConsent: z.boolean().optional(),
     document: id.optional(),
   }),
   z.object({ action: z.literal("reschedule"), ...visit, slot: id }),
@@ -252,9 +253,17 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       const {
         rows: [record],
       } = await tx.query<{ id: number }>(
-        `INSERT INTO appointments(patient_id,slot_id,fee,reason,dependent_id,shared_profile)
-   VALUES($1,$2,$3,$4,$5,CASE WHEN $6 THEN (SELECT to_jsonb(h)-'user_id' FROM health_profiles h WHERE user_id=$1) END) RETURNING id`,
-        [me, c.slot, slot.fee, c.reason, c.dependent ?? null, c.share && !c.dependent],
+        `INSERT INTO appointments(patient_id,slot_id,fee,reason,dependent_id,shared_profile,draft_consent)
+   VALUES($1,$2,$3,$4,$5,CASE WHEN $6 THEN (SELECT to_jsonb(h)-'user_id' FROM health_profiles h WHERE user_id=$1) END,$7) RETURNING id`,
+        [
+          me,
+          c.slot,
+          slot.fee,
+          c.reason,
+          c.dependent ?? null,
+          c.share && !c.dependent,
+          c.draftConsent === true,
+        ],
       );
       if (c.document)
         requireState(

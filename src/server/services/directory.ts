@@ -78,7 +78,7 @@ export async function workspace(actor: Actor): Promise<Workspace> {
   const owner =
     actor.role === "patient" ? "a.patient_id=$1" : "s.doctor_id=$1 AND d.state='approved'";
   const records = await select<Visit & { room_id: string }>(
-    `SELECT a.room_id,a.id,a.status,a.slot_id,a.fee,s.doctor_id,s.mode,s.starts_at,d.clinic,
+    `SELECT a.room_id,a.draft_consent,a.id,a.status,a.slot_id,a.fee,s.doctor_id,s.mode,s.starts_at,d.clinic,
   COALESCE(f.name,p.name) AS patient,doc.name AS doctor,
   CASE WHEN a.status<>'cancelled' THEN a.reason ELSE '' END AS reason,
   CASE WHEN a.status<>'cancelled' THEN a.shared_profile END AS shared_profile,

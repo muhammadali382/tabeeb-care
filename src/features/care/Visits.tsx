@@ -5,6 +5,8 @@ import { request, dateTime, values, type Send, today } from "./client";
 import { useLanguage } from "@/components/layout/Language";
 
 function SignOff({ visit, send }: { visit: Visit; send: Send }) {
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(false);
   const [count, setCount] = useState(0);
   return (
     <details className="panel">
@@ -29,6 +31,39 @@ function SignOff({ visit, send }: { visit: Visit; send: Send }) {
           });
         }}
       >
+        {visit.draft_consent && (
+          <div className="stack">
+            <button
+              type="button"
+              className="secondary"
+              disabled={loading}
+              onClick={async () => {
+                setLoading(true);
+                try {
+                  const res = await request<{ draft: string }>("/api/visit-draft", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ appointment: visit.id }),
+                  });
+                  setDraft(res.draft);
+                } catch {
+                  setDraft("Unable to generate a draft. Enter your own notes below.");
+                } finally {
+                  setLoading(false);
+                }
+              }}
+            >
+              Summarize patient’s concern with AI
+            </button>
+            {draft && (
+              <p className="bg-amber-50 p-3 rounded-lg">
+                <b>Private draft for review</b>
+                <br />
+                {draft}
+              </p>
+            )}
+          </div>
+        )}
         <label>
           Visit summary and next steps
           <textarea name="summary" required maxLength={5000} />

@@ -27,6 +27,7 @@ function Booking({ slot, doctor }: { slot: Slot; doctor: Doctor }) {
             reason: v.reason,
             dependent: Number(v.family) || undefined,
             share: !!v.share,
+            draftConsent: !!v.draft,
             document: Number(v.document) || undefined,
           })
         )
@@ -73,6 +74,10 @@ function Booking({ slot, doctor }: { slot: Slot; doctor: Doctor }) {
             </option>
           ))}
         </select>
+      </label>
+      <label>
+        <input type="checkbox" name="draft" /> Allow my doctor to send the reason for this visit to
+        Groq for an AI summary. Optional.
       </label>
       <p>
         Pay the practice directly. Your reason and any selected records will be shared with this

@@ -38,6 +38,7 @@ export interface Visit extends Omit<Slot, "id"> {
   id: number;
   slot_id: number;
   video?: string;
+  draft_consent: boolean;
   checkout?: boolean;
   patient: string;
   doctor: string;

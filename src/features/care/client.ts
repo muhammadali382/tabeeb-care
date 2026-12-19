@@ -46,6 +46,11 @@ export function useWorkspace() {
   }, []);
   useEffect(() => {
     void reload();
+    if (location.pathname !== "/dashboard/visits") return;
+    const timer = setInterval(() => {
+      if (!document.hidden && !saving.current) void reload();
+    }, 15000);
+    return () => clearInterval(timer);
   }, [reload]);
   const send: Send = async (input) => {
     if (saving.current) return false;
