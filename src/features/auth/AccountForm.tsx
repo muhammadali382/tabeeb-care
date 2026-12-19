@@ -106,6 +106,11 @@ export function AccountForm({
             </label>
           </>
         )}
+        {!signup && (
+          <Link className="text-teal-700" href="/account">
+            Forgot password?
+          </Link>
+        )}
         {error && <p role="alert">{error}</p>}
         <button disabled={busy} className="primary">
           {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}

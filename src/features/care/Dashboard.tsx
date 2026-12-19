@@ -142,6 +142,7 @@ export function Dashboard() {
                 family: t("Family", "خاندان", "Khandan"),
               }),
         }),
+    settings: "Account settings",
     inbox: t("Notifications", "اطلاعات", "Itlaat"),
   };
   const unread = data?.notifications.filter((n) => !n.seen).length || 0;
@@ -217,6 +218,17 @@ export function Dashboard() {
           <Link href="/dashboard">Return to dashboard</Link>
         ) : !section ? (
           <Overview role={user.role} data={data} />
+        ) : section === "settings" ? (
+          <section className="panel stack">
+            <b>{user.name}</b>
+            <p>{user.email}</p>
+            <Link className="secondary" href="/account?verify">
+              Verify email address
+            </Link>
+            <Link className="secondary" href="/account">
+              Reset password
+            </Link>
+          </section>
         ) : section === "inbox" ? (
           <div className="panel stack">
             <button
