@@ -19,7 +19,15 @@ html {
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -65,5 +73,78 @@ textarea {
   nav,
   .no-print {
     display: none !important;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm;
+    overflow-wrap: anywhere;
+  }
+  .headline {
+    @apply text-2xl font-bold tracking-tight text-slate-800;
+  }
+  .eyebrow {
+    @apply font-semibold text-xs uppercase tracking-widest text-teal-700;
+  }
+  .muted {
+    @apply text-sm leading-relaxed text-slate-600;
+  }
+  .primary,
+  .secondary,
+  .danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50 disabled:cursor-wait transition-colors;
+  }
+  .primary {
+    @apply text-white bg-teal-700 hover:bg-teal-800;
+  }
+  .secondary {
+    @apply border border-slate-200 text-teal-700 bg-white hover:bg-teal-50;
+  }
+  .danger {
+    @apply bg-red-50 text-red-700 hover:bg-red-100;
+  }
+  .fields {
+    @apply flex flex-col gap-4 text-sm min-w-0;
+  }
+  .fields label,
+  .fields legend {
+    @apply font-medium text-slate-700;
+  }
+  .fields input:not([type="checkbox"]):not([type="radio"]),
+  .fields select,
+  .fields textarea {
+    @apply block w-full py-2.5 px-3 text-base rounded-lg mt-1 border border-slate-300 font-normal bg-white;
+  }
+  .fields input[type="checkbox"] {
+    @apply me-1 accent-teal-700;
+  }
+  .fields textarea {
+    @apply min-h-24;
+  }
+  .row {
+    @apply flex gap-3 items-center flex-wrap justify-between;
+  }
+  .stack {
+    @apply flex flex-col gap-5 min-w-0;
+  }
+  .tag {
+    @apply inline-block rounded-full px-3 py-1 text-sm font-semibold bg-teal-50 text-teal-700;
+  }
+  summary {
+    @apply cursor-pointer text-teal-700 font-semibold;
+  }
+  summary + * {
+    @apply mt-3;
+  }
+  .fields [role="alert"] {
+    @apply text-sm text-red-700;
+  }
+  :focus-visible {
+    outline: 3px solid #0d9488;
+    outline-offset: 3px;
+  }
+  html[dir="rtl"] {
+    line-height: 1.9;
   }
 }
