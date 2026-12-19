@@ -26,7 +26,7 @@ export default function ProfilePage() {
   const { user, profile, updateProfile, isLoading: isUserLoading } = useUser();
 
   const [age, setAge] = useState<string>("");
-  const [gender, setGender] = useState<string>("Male");
+  const [gender, setGender] = useState<string>("");
   const [conditions, setConditions] = useState<string[]>([]);
   const [allergies, setAllergies] = useState<string[]>([]);
   const [medications, setMedications] = useState<string[]>([]);
@@ -48,7 +48,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (profile) {
       setAge(profile.age ? String(profile.age) : "");
-      setGender(profile.gender || "Male");
+      setGender(profile.gender || "");
       setConditions(profile.conditions || []);
       setAllergies(profile.allergies || []);
       setMedications(profile.current_medications || []);
@@ -270,7 +270,7 @@ export default function ProfilePage() {
                   onChange={(e) => setGender(e.target.value)}
                   className="flex h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 transition-colors"
                 >
-                  <option value="Male">Male</option>
+                  <option value="">Not specified</option><option value="Male">Male</option>
                   <option value="Female">Female</option>
                   <option value="Other">Other</option>
                 </select>

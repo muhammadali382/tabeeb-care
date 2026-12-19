@@ -1,10 +1,11 @@
+import { z } from "zod";
+import { ServiceError } from "@/server/services/errors";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/server/security/auth";
 import { checkRateLimit, getClientIp } from "@/server/security/rate-limit";
 import {
   getTriageHistory,
   sanitizeTriageMessages,
-  saveTriageSession,
   streamTriageConsultation,
 } from "@/server/services/triage.service";
 import { handleApiError, NO_STORE_HEADERS } from "@/server/services/errors";
@@ -37,14 +38,9 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { messages, saveSession = false, triageLevel = null } = body ?? {};
-    const sanitizedMessages = sanitizeTriageMessages(messages);
-
-    if (saveSession) {
-      await saveTriageSession(session.sub, sanitizedMessages, triageLevel);
-      return NextResponse.json({ success: true, saved: true }, { headers: NO_STORE_HEADERS });
-    }
-
+    const sanitizedMessages = sanitizeTriageMessages(body?.messages);
+    if (!z.uuid().safeParse(body.thread).success)
+      throw new ServiceError("Invalid conversation.", 400);
     const ip = getClientIp(req);
     const rate = checkRateLimit(`triage:${session.sub ?? ip}`, 20, 5 * 60 * 1000);
     if (!rate.allowed) {
@@ -60,7 +56,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const readableStream = await streamTriageConsultation(session.sub, sanitizedMessages);
+    const readableStream = await streamTriageConsultation(
+      session.sub,
+      sanitizedMessages,
+      body.thread,
+      body.language,
+    );
 
     return new Response(readableStream, {
       headers: {

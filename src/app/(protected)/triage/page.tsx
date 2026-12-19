@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useLanguage } from "@/components/layout/Language";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/features/auth/UserContext";
@@ -40,6 +41,8 @@ interface Message {
 }
 
 export default function TriagePage() {
+  const thread = useRef("");
+  const { language, t } = useLanguage();
   const router = useRouter();
   const { user, profile, isLoading: isUserLoading } = useUser();
 
@@ -98,11 +101,13 @@ export default function TriagePage() {
     },
     {
       label: "Pediatric Vomiting & Diarrhea",
-      value: "My 4-year-old child has had vomiting and watery diarrhea for 2 days and looks lethargic.",
+      value:
+        "My 4-year-old child has had vomiting and watery diarrhea for 2 days and looks lethargic.",
     },
     {
       label: "Severe Emotional Crisis Support",
-      value: "I am experiencing overwhelming panic, hopelessness, and emotional distress right now.",
+      value:
+        "I am experiencing overwhelming panic, hopelessness, and emotional distress right now.",
     },
   ];
 
@@ -110,6 +115,7 @@ export default function TriagePage() {
     const text = textToSend || inputMessage;
     if (!text.trim() || isStreaming) return;
 
+    if (currentTriageLevel === "emergency") return;
     const guardrailCheck = checkSafetyGuardrails(text);
     if (guardrailCheck.isSelfHarmOrCrisis) {
       setIsMentalHealth(true);
@@ -124,7 +130,8 @@ export default function TriagePage() {
     setIsStreaming(true);
 
     let assistantResponse = "";
-    let detectedLevel: string | null = currentTriageLevel;
+    thread.current ||= crypto.randomUUID();
+    setStructuredReport(null);
     let hadError = false;
 
     try {
@@ -134,12 +141,13 @@ export default function TriagePage() {
         credentials: "include",
         body: JSON.stringify({
           messages: newMessages,
-          userId: user?.id,
-          profile,
+          thread: thread.current,
+          language,
         }),
       });
 
       if (!res.ok) {
+        setReportNotice((await res.json()).error);
         throw new Error("Failed to connect to triage service");
       }
 
@@ -181,8 +189,8 @@ export default function TriagePage() {
           const match = assistantResponse.match(/TRIAGE_LEVEL:\s*(\w+)/i);
           if (match) {
             const lvl = match[1].toLowerCase();
-            detectedLevel = lvl;
-            setCurrentTriageLevel(lvl);
+            if (["emergency", "urgent", "routine", "home"].includes(lvl))
+              setCurrentTriageLevel((prior) => (prior === "emergency" ? prior : lvl));
           }
 
           if (
@@ -196,24 +204,6 @@ export default function TriagePage() {
             setMessages([...newMessages, { role: "assistant", content: assistantResponse }]);
           }
         }
-      }
-
-      if (assistantResponse.trim() && user) {
-        const fullThread: Message[] = [
-          ...newMessages,
-          { role: "assistant", content: assistantResponse },
-        ];
-        fetch("/api/triage", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({
-            messages: fullThread,
-            userId: user.id,
-            saveSession: true,
-            triageLevel: detectedLevel,
-          }),
-        }).catch(() => {});
       }
     } catch {
       hadError = true;
@@ -244,6 +234,13 @@ export default function TriagePage() {
   const userMessageCount = messages.filter((m) => m.role === "user").length;
 
   const handleGuidedReportSubmit = async (intakeAnswers: IntakeAnswerItem[]) => {
+    const risk = intakeAnswers.map((a) => checkSafetyGuardrails(a.answer));
+    if (risk.some((r) => r.isAcuteMedicalEmergency || r.isSelfHarmOrCrisis)) {
+      setIsGuidedOpen(false);
+      setIsMentalHealth(risk.some((r) => r.isSelfHarmOrCrisis));
+      setCurrentTriageLevel("emergency");
+      return;
+    }
     setIsGeneratingReport(true);
     setReportNotice(null);
     try {
@@ -266,14 +263,14 @@ export default function TriagePage() {
       setStructuredReport(data.report);
       setReportAnsweredCount(data.answeredCount || intakeAnswers.length);
       if (data.report.triage_level) {
-        setCurrentTriageLevel(String(data.report.triage_level).toLowerCase());
+        setCurrentTriageLevel((prior) =>
+          prior === "emergency" ? prior : String(data.report.triage_level).toLowerCase(),
+        );
       }
       setIsGuidedOpen(false);
       setIsSbarOpen(true);
     } catch (err) {
-      setReportNotice(
-        err instanceof Error ? err.message : "Could not generate doctor report"
-      );
+      setReportNotice(err instanceof Error ? err.message : "Could not generate doctor report");
     } finally {
       setIsGeneratingReport(false);
     }
@@ -282,14 +279,14 @@ export default function TriagePage() {
   const handleChatReportClick = async () => {
     setReportNotice(null);
 
-    if (structuredReport && userMessageCount < 3) {
+    if (structuredReport) {
       setIsSbarOpen(true);
       return;
     }
 
     if (userMessageCount < 3) {
       setReportNotice(
-        `Comprehensive doctor reports require at least 3 answered questions (${userMessageCount}/3 answered so far). Keep chatting or click "Guided Doctor Report (5 Qs)".`
+        `Comprehensive doctor reports require at least 3 answered questions (${userMessageCount}/3 answered so far). Keep chatting or click "Prepare for a visit".`,
       );
       return;
     }
@@ -315,19 +312,24 @@ export default function TriagePage() {
       setStructuredReport(data.report);
       setReportAnsweredCount(data.answeredCount || userMessageCount);
       if (data.report.triage_level) {
-        setCurrentTriageLevel(String(data.report.triage_level).toLowerCase());
+        setCurrentTriageLevel((prior) =>
+          prior === "emergency" ? prior : String(data.report.triage_level).toLowerCase(),
+        );
       }
       setIsSbarOpen(true);
     } catch (err) {
-      setReportNotice(
-        err instanceof Error ? err.message : "Failed to synthesize doctor report"
-      );
+      setReportNotice(err instanceof Error ? err.message : "Failed to synthesize doctor report");
     } finally {
       setIsGeneratingReport(false);
     }
   };
 
   const handleReset = () => {
+    thread.current = "";
+    setAttachedLabSummary(null);
+    setIsReportScannerOpen(false);
+    setIsGuidedOpen(false);
+    setIsSbarOpen(false);
     setMessages([]);
     setCurrentTriageLevel(null);
     setIsMentalHealth(false);
@@ -350,14 +352,18 @@ export default function TriagePage() {
     );
   }
 
-  const isEmergencyOrUrgent =
-    currentTriageLevel === "emergency" || currentTriageLevel === "urgent";
+  const isEmergencyOrUrgent = currentTriageLevel === "emergency" || currentTriageLevel === "urgent";
 
   return (
     <div className="w-full space-y-5 sm:space-y-6 py-2">
       <MedicalDisclaimerModal featureKey="triage" />
 
-      {/* Top Header Bar */}
+      {isEmergencyOrUrgent && (
+        <EmergencyBanner level={currentTriageLevel} isMentalHealth={isMentalHealth} />
+      )}
+      <Link href="/doctors" className="secondary">
+        Find a doctor
+      </Link>
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/90 pb-4">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-3">
@@ -366,11 +372,11 @@ export default function TriagePage() {
             </div>
             <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">
-                AI Symptom Triage
+                {t("Check my symptoms", "علامات بتائیں", "Alamat batayein")}
               </h1>
               <span className="text-xs text-teal-700 font-semibold flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                <span>WHO-inspired clinical protocol context</span>
+                <span>AI guidance for your next step</span>
               </span>
             </div>
           </div>
@@ -388,7 +394,7 @@ export default function TriagePage() {
             className="gap-1.5 text-xs font-bold shadow-xs min-h-[40px]"
           >
             <ClipboardList className="w-3.5 h-3.5 shrink-0" />
-            <span>Guided Doctor Report (5 Qs)</span>
+            <span>Prepare for a visit</span>
           </Button>
 
           <Button
@@ -413,7 +419,10 @@ export default function TriagePage() {
             </Button>
           )}
 
-          {(messages.length > 0 || structuredReport) && (
+          {(messages.length > 0 ||
+            structuredReport ||
+            isEmergencyOrUrgent ||
+            attachedLabSummary) && (
             <>
               <Button
                 variant="outline"
@@ -431,14 +440,15 @@ export default function TriagePage() {
                   {structuredReport
                     ? "View Doctor Report"
                     : userMessageCount >= 3
-                    ? "Generate SBAR Report"
-                    : `SBAR Report (${userMessageCount}/3 Qs)`}
+                      ? "Prepare visit summary"
+                      : `Visit summary (${userMessageCount}/3 Qs)`}
                 </span>
               </Button>
-              {messages.length > 0 && (
+              {
                 <Button
                   variant="ghost"
                   size="sm"
+                  disabled={isStreaming || isGeneratingReport}
                   onClick={handleReset}
                   className="gap-1 text-xs text-slate-500 hover:text-slate-800 min-h-[40px]"
                   title="Reset Consultation"
@@ -446,7 +456,7 @@ export default function TriagePage() {
                   <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                   <span>Reset</span>
                 </Button>
-              )}
+              }
             </>
           )}
 
@@ -505,7 +515,8 @@ export default function TriagePage() {
               <div className="flex justify-between items-center py-1 border-b border-slate-50 gap-2">
                 <span className="text-slate-400">Age / Gender</span>
                 <strong className="text-slate-800">
-                  {profile?.age ? `${profile.age} yrs` : "N/A"} • {profile?.gender || "Male"}
+                  {profile?.age ? `${profile.age} yrs` : "N/A"} •{" "}
+                  {profile?.gender || "Not specified"}
                 </strong>
               </div>
               <div className="py-1 border-b border-slate-50 space-y-1">
@@ -591,19 +602,7 @@ export default function TriagePage() {
 
         {/* Live Triage Chat Area */}
         <div className="order-1 lg:order-2 lg:col-span-8 space-y-4 min-w-0">
-          {isEmergencyOrUrgent ? (
-            <div className="animate-in fade-in slide-in-from-top-3 duration-300">
-              <EmergencyBanner
-                level={currentTriageLevel}
-                isMentalHealth={isMentalHealth}
-              />
-            </div>
-          ) : isMentalHealth ? (
-            <div className="animate-in fade-in slide-in-from-top-3 duration-300">
-              <CrisisGuardrailBanner />
-            </div>
-          ) : null}
-
+          {isMentalHealth && !isEmergencyOrUrgent && <CrisisGuardrailBanner />}
           {/* Chat Window Container */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col h-[calc(100dvh-14rem)] min-h-[360px] max-h-[760px] overflow-hidden">
             <div
@@ -616,11 +615,10 @@ export default function TriagePage() {
                     <Bot className="w-7 h-7" />
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="text-base font-bold text-slate-800">
-                      Describe Your Symptoms
-                    </h3>
+                    <h3 className="text-base font-bold text-slate-800">Describe Your Symptoms</h3>
                     <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                      Type or dictate your symptoms below. TabeebCare cross-references clinical triage protocols with your saved health profile to assess urgency.
+                      Type or dictate your symptoms below. TabeebCare cross-references clinical
+                      triage protocols with your saved health profile to assess urgency.
                     </p>
                   </div>
                 </div>
@@ -697,8 +695,12 @@ export default function TriagePage() {
         conditions={profile?.conditions}
         allergies={profile?.allergies}
         medications={profile?.current_medications}
-        situation={messages.find((m) => m.role === "user")?.content || "Multi-question clinical intake"}
-        assessment={messages.filter((m) => m.role === "assistant").pop()?.content || "Clinical evaluation"}
+        situation={
+          messages.find((m) => m.role === "user")?.content || "Multi-question clinical intake"
+        }
+        assessment={
+          messages.filter((m) => m.role === "assistant").pop()?.content || "Clinical evaluation"
+        }
         triageLevel={currentTriageLevel || "Clinical Evaluation"}
         structuredReport={structuredReport}
         answeredQuestionsCount={reportAnsweredCount || userMessageCount}
@@ -706,6 +708,7 @@ export default function TriagePage() {
 
       {/* Guided 5-Question Doctor Report Intake Modal */}
       <GuidedIntakeModal
+        key={"intake" + thread.current}
         isOpen={isGuidedOpen}
         onClose={() => setIsGuidedOpen(false)}
         onSubmitAnswers={handleGuidedReportSubmit}
@@ -715,6 +718,7 @@ export default function TriagePage() {
 
       {/* Lab Report OCR Analyzer Modal */}
       <MedicalReportScanner
+        key={"labs" + thread.current}
         isOpen={isReportScannerOpen}
         onClose={() => setIsReportScannerOpen(false)}
         onAttachToReport={(summaryText) => {

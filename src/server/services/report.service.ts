@@ -1,3 +1,6 @@
+import { normalizeTranscript } from "@/lib/transcript";
+import { z } from "zod";
+import { checkSafetyGuardrails } from "@/lib/guardrails";
 import "server-only";
 import groq, { GROQ_MODEL } from "@/server/ai/groq";
 import { DOCTOR_REPORT_SYSTEM_PROMPT } from "@/server/ai/prompts/report.prompt";
@@ -27,7 +30,7 @@ function cleanStringArray(val: unknown): string[] {
         typeof item === "string" &&
         item.trim().length > 3 &&
         !/^[\]\[\{\}:,]+$/.test(item.trim()) &&
-        !item.includes("questions_for_doctor")
+        !item.includes("questions_for_doctor"),
     )
     .map((s) => s.trim())
     .slice(0, 6);
@@ -39,7 +42,7 @@ export async function generateDoctorReport(
     intakeAnswers?: IntakeQA[];
     messages?: ChatMsg[];
     labReportSummary?: string | null;
-  }
+  },
 ) {
   if (!process.env.GROQ_API_KEY?.trim()) {
     throw new ServiceError("AI service is not configured (missing GROQ_API_KEY).", 503);
@@ -51,7 +54,7 @@ export async function generateDoctorReport(
 
   if (Array.isArray(input.intakeAnswers) && input.intakeAnswers.length > 0) {
     const validAnswers = input.intakeAnswers.filter(
-      (qa) => qa && typeof qa.answer === "string" && qa.answer.trim().length > 0
+      (qa) => qa && typeof qa.answer === "string" && qa.answer.trim().length > 0,
     );
     answeredCount = validAnswers.length;
     formattedIntake = validAnswers
@@ -60,7 +63,7 @@ export async function generateDoctorReport(
     combinedUserText = validAnswers.map((qa) => qa.answer.trim()).join(" ");
   } else if (Array.isArray(input.messages) && input.messages.length > 0) {
     const userTurns = input.messages.filter(
-      (m) => m && m.role === "user" && typeof m.content === "string" && m.content.trim().length > 0
+      (m) => m && m.role === "user" && typeof m.content === "string" && m.content.trim().length > 0,
     );
     answeredCount = userTurns.length;
     formattedIntake = input.messages
@@ -74,18 +77,17 @@ export async function generateDoctorReport(
     throw new ServiceError(
       `Please answer at least ${MIN_REQUIRED_QUESTIONS} clinical intake questions before generating a comprehensive doctor report (currently ${answeredCount}/${MIN_REQUIRED_QUESTIONS}).`,
       400,
-      { answeredCount, requiredCount: MIN_REQUIRED_QUESTIONS }
+      { answeredCount, requiredCount: MIN_REQUIRED_QUESTIONS },
     );
   }
 
   let profileText = "No recorded health profile.";
-  let hasProfile = false;
+
   try {
     const found = await findUserWithProfileById(userId);
     if (found) {
-      hasProfile = true;
-      const { user, profile } = found;
-      profileText = `Name: ${user.name || "Patient"}
+      const { profile } = found;
+      profileText = `
 Age: ${profile.age || "Not specified"} | Gender: ${profile.gender || "Not specified"}
 Chronic Conditions: ${profile.conditions.join(", ") || "None"}
 Known Allergies: ${profile.allergies.join(", ") || "None"}
@@ -127,36 +129,44 @@ Synthesize ALL patient answers above into a concise, accurate SBAR Doctor Handov
     throw new ServiceError("Failed to parse structured doctor report JSON", 500);
   }
 
-  if (parsedReport.timeline_en) parsedReport.timeline_en = cleanStringArray(parsedReport.timeline_en);
-  if (parsedReport.timeline_ur) parsedReport.timeline_ur = cleanStringArray(parsedReport.timeline_ur);
+  if (parsedReport.timeline_en)
+    parsedReport.timeline_en = cleanStringArray(parsedReport.timeline_en);
+  if (parsedReport.timeline_ur)
+    parsedReport.timeline_ur = cleanStringArray(parsedReport.timeline_ur);
   if (parsedReport.questions_for_doctor_en) {
-    parsedReport.questions_for_doctor_en = cleanStringArray(parsedReport.questions_for_doctor_en).slice(0, 3);
+    parsedReport.questions_for_doctor_en = cleanStringArray(
+      parsedReport.questions_for_doctor_en,
+    ).slice(0, 3);
   }
   if (parsedReport.questions_for_doctor_ur) {
-    parsedReport.questions_for_doctor_ur = cleanStringArray(parsedReport.questions_for_doctor_ur).slice(0, 3);
+    parsedReport.questions_for_doctor_ur = cleanStringArray(
+      parsedReport.questions_for_doctor_ur,
+    ).slice(0, 3);
   }
 
-  if (hasProfile) {
-    try {
-      const level =
-        typeof parsedReport.triage_level === "string"
-          ? parsedReport.triage_level
-          : ragResult.highestSeverity || "routine";
-      const summary =
-        typeof parsedReport.chief_complaint_en === "string"
-          ? parsedReport.chief_complaint_en
-          : "Multi-question Doctor SBAR Report";
-
-      await createTriageSession({
-        userId,
-        messages: input.intakeAnswers || input.messages || [],
-        triageLevel: level,
-        summary,
-      });
-    } catch (dbErr) {
-      console.error("Failed to persist doctor report session:", dbErr);
-    }
-  }
+  const risk = checkSafetyGuardrails(combinedUserText);
+  if (risk.isAcuteMedicalEmergency || risk.isSelfHarmOrCrisis)
+    parsedReport.triage_level = "emergency";
+  const validated = z
+    .object({
+      triage_level: z.enum(["emergency", "urgent", "routine", "home"]),
+      chief_complaint_en: z.string(),
+      situation_en: z.string(),
+      assessment_en: z.string(),
+      timeline_en: z.array(z.string()),
+      recommendations_en: z.string(),
+      questions_for_doctor_en: z.array(z.string()),
+      lab_findings_summary_en: z.string().nullish(),
+    })
+    .safeParse(parsedReport);
+  if (!validated.success) throw new ServiceError("Unable to verify this report. Try again.", 502);
+  await createTriageSession({
+    userId,
+    messages: normalizeTranscript(input.intakeAnswers ?? input.messages),
+    triageLevel: validated.data.triage_level,
+    summary: validated.data.chief_complaint_en,
+    report: validated.data,
+  });
 
   return {
     answeredCount,
@@ -164,7 +174,7 @@ Synthesize ALL patient answers above into a concise, accurate SBAR Doctor Handov
       id: p.id,
       title: p.title,
     })),
-    report: parsedReport,
+    report: validated.data,
   };
 }
 
@@ -176,7 +186,7 @@ export async function analyzeLabReport(userId: number, reportTextRaw: unknown) {
   if (!reportTextRaw || typeof reportTextRaw !== "string" || reportTextRaw.trim().length < 5) {
     throw new ServiceError(
       "Please upload an image or provide extracted medical report text to analyze",
-      400
+      400,
     );
   }
 
@@ -184,8 +194,8 @@ export async function analyzeLabReport(userId: number, reportTextRaw: unknown) {
   try {
     const found = await findUserWithProfileById(userId);
     if (found) {
-      const { user, profile } = found;
-      profileContext = `Patient: ${user.name || "Patient"} (Age: ${profile.age || "N/A"}, Gender: ${profile.gender || "N/A"}).
+      const { profile } = found;
+      profileContext = `Age: ${profile.age || "N/A"}, Gender: ${profile.gender || "N/A"}).
 Known Chronic Conditions: ${profile.conditions.join(", ") || "None"}.
 Recorded Allergies: ${profile.allergies.join(", ") || "None"}.
 Current Medications: ${profile.current_medications.join(", ") || "None"}.`;
