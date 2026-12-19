@@ -53,7 +53,7 @@ export function sanitizeTriageMessages(messages: unknown): SanitizedChatMessage[
 export async function getTriageHistory(
   userId: number
 ): Promise<TriageSessionRecord[]> {
-  return listTriageSessionsByUserId(userId, 20);
+  return listTriageSessionsByUserId(userId);
 }
 
 export async function saveTriageSession(

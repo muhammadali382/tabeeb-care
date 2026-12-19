@@ -10,7 +10,7 @@ import { ServiceError } from "./errors";
 import type { MedCheckRecord, MedsAnalysisResult } from "@/types";
 
 export async function getMedsHistory(userId: number): Promise<MedCheckRecord[]> {
-  return listMedChecksByUserId(userId, 20);
+  return listMedChecksByUserId(userId);
 }
 
 export async function analyzeMedications(

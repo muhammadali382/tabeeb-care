@@ -1,84 +1,64 @@
 import "server-only";
-import { createClient, type Client } from "@libsql/client";
-import path from "path";
-import { initDB } from "./schema";
+import { Pool } from "pg";
+import { mkdir } from "node:fs/promises";
 
-export class DatabaseConfigError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "DatabaseConfigError";
-  }
+export class DatabaseConfigError extends Error {}
+export interface Sql {
+  query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<{ rows: T[] }>;
+}
+export interface Database extends Sql {
+  transaction<T>(work: (sql: Sql) => Promise<T>): Promise<T>;
+  close(): Promise<void>;
 }
 
-const globalForDb = globalThis as unknown as {
-  __tabeebcareDb?: Client;
-  __tabeebcareDbInit?: Promise<Client>;
-};
-
-function createDatabaseClient(): Client {
-  const tursoUrl = process.env.TURSO_DATABASE_URL?.trim();
-  const tursoAuthToken = process.env.TURSO_AUTH_TOKEN?.trim();
-
-  if (tursoUrl) {
-    const isRemote =
-      tursoUrl.startsWith("libsql://") ||
-      tursoUrl.startsWith("https://") ||
-      tursoUrl.startsWith("http://");
-
-    if (isRemote && !tursoAuthToken) {
-      throw new DatabaseConfigError(
-        "Database configuration incomplete: TURSO_AUTH_TOKEN is required when using a remote TURSO_DATABASE_URL."
-      );
-    }
-
-    return createClient({
-      url: tursoUrl,
-      authToken: tursoAuthToken || undefined,
-    });
+async function connect(): Promise<Database> {
+  const connectionString = process.env.DATABASE_URL;
+  if (connectionString) {
+    const pool = new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000 });
+    return {
+      query: pool.query.bind(pool),
+      async transaction(work) {
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN");
+          const result = await work(client);
+          await client.query("COMMIT");
+          return result;
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        } finally {
+          client.release();
+        }
+      },
+      close: () => pool.end(),
+    };
   }
-
-  // Never silently use ephemeral /tmp SQLite on Vercel — require Turso for persistent multi-user storage.
-  if (process.env.VERCEL) {
-    throw new DatabaseConfigError(
-      "Persistent database is not configured for this deployment. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel Environment Variables."
-    );
+  if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+    throw new DatabaseConfigError("Configure DATABASE_URL before deployment.");
   }
+  const { PGlite } = await import("@electric-sql/pglite");
+  const memory = process.env.NODE_ENV === "test";
+  if (!memory) await mkdir(".data", { recursive: true, mode: 0o700 });
+  const local = new PGlite(memory ? "memory://" : ".data/postgres");
+  await local.waitReady;
+  return {
+    query: local.query.bind(local),
+    transaction: (work) => local.transaction(work),
+    close: () => local.close(),
+  };
+}
 
-  // Local development SQLite file
-  const localPath = path.resolve(process.cwd(), "tabibcare.db");
-  return createClient({
-    url: `file:${localPath}`,
+const state = globalThis as typeof globalThis & { careDatabase?: Promise<Database> };
+export function getDb() {
+  state.careDatabase ??= connect().catch((error) => {
+    delete state.careDatabase;
+    throw error;
   });
+  return state.careDatabase;
 }
-
-export function isPersistentDatabaseConfigured(): boolean {
-  const tursoUrl = process.env.TURSO_DATABASE_URL?.trim();
-  if (tursoUrl) {
-    const isRemote =
-      tursoUrl.startsWith("libsql://") ||
-      tursoUrl.startsWith("https://") ||
-      tursoUrl.startsWith("http://");
-    return isRemote ? Boolean(process.env.TURSO_AUTH_TOKEN?.trim()) : true;
-  }
-  return !process.env.VERCEL;
+export async function closeDb() {
+  const db = await state.careDatabase;
+  delete state.careDatabase;
+  await db?.close();
 }
-
-export async function getDb(): Promise<Client> {
-  if (!globalForDb.__tabeebcareDb) {
-    globalForDb.__tabeebcareDb = createDatabaseClient();
-  }
-
-  if (!globalForDb.__tabeebcareDbInit) {
-    const client = globalForDb.__tabeebcareDb;
-    globalForDb.__tabeebcareDbInit = initDB(client)
-      .then(() => client)
-      .catch((err) => {
-        globalForDb.__tabeebcareDbInit = undefined;
-        throw err;
-      });
-  }
-
-  return globalForDb.__tabeebcareDbInit;
-}
-
-export default getDb;

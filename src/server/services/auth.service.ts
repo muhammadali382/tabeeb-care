@@ -1,24 +1,18 @@
 import "server-only";
+import { getDb } from "../db/client";
 import {
-  createUser,
   findUserAuthByEmail,
   findUserWithProfileById,
   updateUserPasswordHash,
-  userExistsByEmail,
 } from "@/server/db/repositories/users.repository";
 import { upsertHealthProfile } from "@/server/db/repositories/profiles.repository";
-import {
-  hashPassword,
-  isValidEmail,
-  parseJsonArray,
-  verifyPassword,
-} from "@/server/security/auth";
+import { hashPassword, isValidEmail, parseJsonArray, verifyPassword } from "@/server/security/auth";
 import { ServiceError } from "./errors";
 import type { HealthProfile, User } from "@/types";
 
 export async function loginUser(
   emailRaw: unknown,
-  passwordRaw: unknown
+  passwordRaw: unknown,
 ): Promise<{ user: User; profile: HealthProfile }> {
   const cleanEmail = typeof emailRaw === "string" ? emailRaw.trim().toLowerCase() : "";
   const rawPassword = typeof passwordRaw === "string" ? passwordRaw : "";
@@ -50,7 +44,7 @@ export async function loginUser(
   }
 
   return {
-    user: { id: found.id, name: found.name, email: found.email },
+    user: { id: found.id, name: found.name, email: found.email, role: found.role },
     profile: found.profile,
   };
 }
@@ -99,16 +93,7 @@ export async function signupUser(input: {
   const allergiesList = parseJsonArray(input.allergies);
   const medicationsList = parseJsonArray(input.current_medications);
 
-  if (await userExistsByEmail(cleanEmail)) {
-    throw new ServiceError(
-      "An account with this email already exists. Please sign in instead.",
-      409
-    );
-  }
-
   const passwordHash = hashPassword(rawPassword);
-  const user = await createUser(cleanName, cleanEmail, passwordHash);
-
   const profile: HealthProfile = {
     age: parsedAge,
     gender: cleanGender,
@@ -117,13 +102,25 @@ export async function signupUser(input: {
     current_medications: medicationsList,
   };
 
-  await upsertHealthProfile(user.id, profile);
+  const user = await (
+    await getDb()
+  ).transaction(async (tx) => {
+    const {
+      rows: [created],
+    } = await tx.query<User>(
+      "INSERT INTO users(name,email,password) VALUES($1,$2,$3) ON CONFLICT(email) DO NOTHING RETURNING id,name,email,role",
+      [cleanName, cleanEmail, passwordHash],
+    );
+    if (!created) throw new ServiceError("This email is already registered.", 409);
+    await upsertHealthProfile(created.id, profile, tx);
+    return created;
+  });
 
   return { user, profile };
 }
 
 export async function getAuthenticatedUser(
-  userId: number
+  userId: number,
 ): Promise<{ user: User; profile: HealthProfile } | null> {
   return findUserWithProfileById(userId);
 }

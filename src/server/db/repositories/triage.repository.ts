@@ -1,59 +1,41 @@
 import "server-only";
-import { getDb } from "@/server/db/client";
+import { getDb } from "../client";
 import type { TriageSessionRecord } from "@/types";
 
-export async function listTriageSessionsByUserId(
-  userId: number,
-  limit = 20
-): Promise<TriageSessionRecord[]> {
-  const db = await getDb();
-  const result = await db.execute({
-    sql: `
-      SELECT id, messages, triage_level, summary, created_at
-      FROM triage_sessions
-      WHERE user_id = ?
-      ORDER BY created_at DESC, id DESC
-      LIMIT ?
-    `,
-    args: [userId, limit],
-  });
-
-  return result.rows.map((row) => {
-    let parsedMessages: Array<{ role: string; content: string }> = [];
-    try {
-      const parsed = JSON.parse(String(row.messages || "[]"));
-      if (Array.isArray(parsed)) parsedMessages = parsed;
-    } catch {
-      parsedMessages = [];
-    }
-
-    return {
-      id: Number(row.id),
-      messages: parsedMessages,
-      triage_level: row.triage_level ? String(row.triage_level) : null,
-      summary: row.summary ? String(row.summary) : "",
-      created_at: row.created_at ? String(row.created_at) : null,
-    };
-  });
+export async function listTriageSessionsByUserId(userId: number) {
+  return (
+    await (
+      await getDb()
+    ).query<TriageSessionRecord>(
+      "SELECT id,messages,triage_level,summary,report,created_at FROM triage_sessions WHERE user_id=$1 ORDER BY created_at DESC,id DESC",
+      [userId],
+    )
+  ).rows;
 }
-
-export async function createTriageSession(params: {
+export async function createTriageSession(input: {
   userId: number;
   messages: unknown;
   triageLevel: string | null;
   summary: string;
-}): Promise<void> {
-  const db = await getDb();
-  await db.execute({
-    sql: `
-      INSERT INTO triage_sessions (user_id, messages, triage_level, summary)
-      VALUES (?, ?, ?, ?)
-    `,
-    args: [
-      params.userId,
-      JSON.stringify(params.messages),
-      params.triageLevel,
-      params.summary,
+  thread?: string;
+  report?: unknown;
+}) {
+  await (
+    await getDb()
+  ).query(
+    `INSERT INTO triage_sessions(user_id,messages,triage_level,summary,thread,report)
+    VALUES($1,$2,$3,$4,COALESCE($5::uuid,gen_random_uuid()),$6)
+    ON CONFLICT(user_id,thread) DO UPDATE SET messages=excluded.messages,
+    triage_level=CASE WHEN triage_sessions.triage_level='emergency' THEN 'emergency' ELSE excluded.triage_level END,
+    summary=excluded.summary,created_at=now()
+    WHERE jsonb_array_length(excluded.messages)>=jsonb_array_length(triage_sessions.messages)`,
+    [
+      input.userId,
+      JSON.stringify(input.messages),
+      input.triageLevel,
+      input.summary,
+      input.thread ?? null,
+      input.report ? JSON.stringify(input.report) : null,
     ],
-  });
+  );
 }
