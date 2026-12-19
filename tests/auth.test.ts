@@ -22,10 +22,10 @@ describe("Authentication, Password Hashing & Session Security", () => {
     assert.equal(invalid.valid, false);
   });
 
-  it("supports legacy plaintext verification and flags needsRehash", () => {
+  it("rejects unhashed passwords at sign in", () => {
     const legacy = verifyPassword("oldpass123", "oldpass123");
-    assert.equal(legacy.valid, true);
-    assert.equal(legacy.needsRehash, true);
+    assert.equal(legacy.valid, false);
+    assert.equal(legacy.needsRehash, false);
   });
 
   it("creates, verifies, and rejects tampered HMAC session tokens", () => {

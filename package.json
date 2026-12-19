@@ -15,11 +15,11 @@
     "verify": "npm run lint && npm run typecheck && npm test && npm run build",
     "db:migrate": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/migrate.ts",
     "predev": "npm run db:migrate",
-    "admin:create": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/admin.ts"
+    "admin:create": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/admin.ts",
+    "db:import": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/import-legacy.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.3.16",
-    "@libsql/client": "0.18.0",
     "clsx": "2.1.1",
     "groq-sdk": "0.15.0",
     "lucide-react": "1.59.0",

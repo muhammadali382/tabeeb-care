@@ -3,7 +3,6 @@ import { getDb } from "../db/client";
 import {
   findUserAuthByEmail,
   findUserWithProfileById,
-  updateUserPasswordHash,
 } from "@/server/db/repositories/users.repository";
 import { upsertHealthProfile } from "@/server/db/repositories/profiles.repository";
 import { hashPassword, isValidEmail, parseJsonArray, verifyPassword } from "@/server/security/auth";
@@ -30,17 +29,9 @@ export async function loginUser(
     throw new ServiceError("Invalid email or password.", 401);
   }
 
-  const { valid, needsRehash } = verifyPassword(rawPassword, found.password);
+  const { valid } = verifyPassword(rawPassword, found.password);
   if (!valid) {
     throw new ServiceError("Invalid email or password.", 401);
-  }
-
-  if (needsRehash) {
-    try {
-      await updateUserPasswordHash(found.id, hashPassword(rawPassword));
-    } catch {
-      // Non-fatal
-    }
   }
 
   return {

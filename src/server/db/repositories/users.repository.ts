@@ -36,6 +36,3 @@ export async function findUserWithProfileById(userId: number) {
   const { id, name, email, role, profile } = found;
   return { user: { id, name, email, role }, profile };
 }
-export async function updateUserPasswordHash(id: number, hash: string) {
-  await (await getDb()).query("UPDATE users SET password=$1 WHERE id=$2", [hash, id]);
-}

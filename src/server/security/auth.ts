@@ -79,11 +79,7 @@ export function verifyPassword(
     };
   }
 
-  // Legacy plaintext compatibility for existing local dev SQLite rows; upgrades on login
-  const a = crypto.createHash("sha256").update(password).digest();
-  const b = crypto.createHash("sha256").update(storedHash).digest();
-  const valid = crypto.timingSafeEqual(a, b);
-  return { valid, needsRehash: valid };
+  return { valid: false, needsRehash: false };
 }
 
 export function createSessionToken(user: SessionUser): string {
