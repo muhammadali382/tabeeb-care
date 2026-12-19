@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const data = await analyzeMedications(session.sub, body?.medications);
+    const data = await analyzeMedications(session.sub, body?.medications,body?.language);
     return NextResponse.json({ success: true, data }, { headers: NO_STORE_HEADERS });
   } catch (error: unknown) {
     return handleApiError(error, "Meds API error");

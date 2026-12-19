@@ -30,6 +30,17 @@ export function formatTriageSessionExport(session: TriageSessionRecord): string 
     `Date: ${formatDisplayDate(session.created_at)}`,
     `Triage Level: ${(session.triage_level || "unspecified").toUpperCase()}`,
     "",
+    ...(session.report
+      ? [
+          "--- VISIT PREPARATION ---",
+          session.report.situation_en,
+          ...(session.report.timeline_en ?? []),
+          session.report.assessment_en,
+          session.report.lab_findings_summary_en,
+          session.report.recommendations_en,
+          ...(session.report.questions_for_doctor_en ?? []),
+        ].filter(Boolean)
+      : []),
     "--- CONVERSATION ---",
     ...session.messages.map((m) => `[${m.role.toUpperCase()}]\n${m.content}\n`),
     "---",
@@ -40,9 +51,8 @@ export function formatTriageSessionExport(session: TriageSessionRecord): string 
 
 export function formatMedCheckExport(check: MedCheckRecord): string {
   const meds = check.schedule_result?.medications || [];
-  const formatSlot = (active?: boolean) => (active ? "Yes" : "—");
   const lines = [
-    "TABEEBCARE — MEDICATION SCHEDULE REPORT",
+    "TABEEBCARE — AI MEDICINE EXPLANATION",
     `Check ID: #${check.id}`,
     `Date: ${formatDisplayDate(check.created_at)}`,
     `Input: ${check.medications_input}`,
@@ -51,14 +61,13 @@ export function formatMedCheckExport(check: MedCheckRecord): string {
     ...meds.map((m) =>
       [
         `• ${m.name} (${m.purpose || "General"})`,
-        `  Morning: ${formatSlot(m.schedule?.morning)} | Afternoon: ${formatSlot(m.schedule?.afternoon)} | Evening: ${formatSlot(m.schedule?.evening)} | Night: ${formatSlot(m.schedule?.night)}`,
-        `  Food Rule: ${m.food_instruction || "None specified"}`,
+        `  Food considerations: ${m.food_instruction || "None specified"}`,
         m.allergy_conflict && m.allergy_message ? `  ALLERGY WARNING: ${m.allergy_message}` : "",
         m.warnings && m.warnings.length > 0 ? `  Warnings: ${m.warnings.join("; ")}` : "",
         "",
       ]
         .filter(Boolean)
-        .join("\n")
+        .join("\n"),
     ),
     check.schedule_result?.general_advice
       ? `General Advice: ${check.schedule_result.general_advice}`

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Mic, Square, Loader2 } from "lucide-react";
+import {useLanguage} from "@/components/layout/Language";
 import clsx from "clsx";
 
 interface VoiceButtonProps {
@@ -34,6 +35,7 @@ export function VoiceButton({
   onTranscript,
   className,
 }: VoiceButtonProps) {
+  const {language}=useLanguage();
   const [mode, setMode] = useState<VoiceMode>("none");
   const [isListening, setIsListening] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -108,7 +110,7 @@ export function VoiceButton({
     try {
       const formData = new FormData();
       formData.append("file", blob, "recording.webm");
-      formData.append("lang", "en-US");
+      formData.append("lang", language==="en"?"en-US":"ur-PK");
 
       const res = await fetch("/api/transcribe", {
         method: "POST",
@@ -221,7 +223,7 @@ export function VoiceButton({
         window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) return;
       const recognition = new SpeechRecognition();
-      recognition.lang = "en-US";
+      recognition.lang = language==="en"?"en-US":"ur-PK";
       recognition.continuous = false;
       recognition.interimResults = false;
 

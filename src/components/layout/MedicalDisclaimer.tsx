@@ -25,7 +25,7 @@ export function MedicalDisclaimerModal({ featureKey }: { featureKey: "meds" | "t
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    const storageKey = `tabibcare_disclaimer_seen_${featureKey}`;
+    const storageKey = `tc_ai_notice_v2_${featureKey}`;
     const hasSeen = localStorage.getItem(storageKey);
     if (!hasSeen) {
       setIsOpen(true);
@@ -33,7 +33,7 @@ export function MedicalDisclaimerModal({ featureKey }: { featureKey: "meds" | "t
   }, [featureKey]);
 
   const handleAcknowledge = () => {
-    const storageKey = `tabibcare_disclaimer_seen_${featureKey}`;
+    const storageKey = `tc_ai_notice_v2_${featureKey}`;
     localStorage.setItem(storageKey, "true");
     setIsOpen(false);
   };
@@ -55,7 +55,8 @@ export function MedicalDisclaimerModal({ featureKey }: { featureKey: "meds" | "t
             </div>
             <div>
               <h3 id="medical-disclaimer-title" className="text-base font-bold text-slate-800">Medical Safety Disclaimer</h3>
-              <p className="text-xs text-slate-500">Clinical Guidance &amp; Limitations</p>
+              <p>Groq processes text, relevant health details and optional voice recordings for AI features. Remove identifying details before sending.</p>
+            <p className="text-xs text-slate-500">Clinical Guidance &amp; Limitations</p>
             </div>
           </div>
 
@@ -63,6 +64,7 @@ export function MedicalDisclaimerModal({ featureKey }: { featureKey: "meds" | "t
             <p>
               TabeebCare is an educational health literacy and triage navigation tool. It does not replace professional medical advice, diagnosis, or treatment.
             </p>
+            <p>Groq processes text, relevant health details and optional voice recordings for AI features. Remove identifying details before sending.</p>
             <p className="text-xs text-slate-500">
               If you are experiencing chest pain, severe shortness of breath, unconsciousness, or a life-threatening emergency, call{" "}
               <strong className="text-red-600 font-semibold">1122</strong> or go to the nearest emergency room immediately.

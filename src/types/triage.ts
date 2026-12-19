@@ -6,6 +6,7 @@ export interface TriageMessage {
 }
 
 export interface TriageSessionRecord {
+  report?: StructuredDoctorReport | null;
   id: number;
   messages: Array<{ role: string; content: string }>;
   triage_level: string | null;
@@ -38,7 +39,8 @@ export interface StructuredDoctorReport {
   background_ur?: string;
   assessment_en?: string;
   assessment_ur?: string;
-  recommendation_en?: string;
+  lab_findings_summary_en?: string | null;
+  recommendations_en?: string;
   recommendation_ur?: string;
   timeline_en?: string[];
   timeline_ur?: string[];
