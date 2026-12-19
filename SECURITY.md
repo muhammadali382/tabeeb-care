@@ -1,37 +1,21 @@
-# Security Policy — TabeebCare (طبیب کیئر)
+# Security and clinical safety
 
-## Supported Branches
+This is a development build. Use synthetic data during evaluation. Do not assume clinical validation, compliance certification or production readiness.
 
-| Branch | Security Fixes Supported |
-|---|---|
-| `dev` | Yes (active development & hardening) |
-| `main` | Yes (production releases) |
+## Reporting a concern
 
----
+Contact the repository maintainers privately through GitHub private vulnerability reporting if enabled, or request a private contact without disclosing details publicly. Include the affected version, route, account role and impact. Use synthetic examples. Omit passwords, session tokens, health data and identifying screenshots.
 
-## Implemented Security Controls
+## Current controls
 
-- **Password Storage**: Salted `scrypt` password hashing (`src/lib/auth.ts`) with constant-time comparison (`crypto.timingSafeEqual`).
-- **Session Management**: HMAC-SHA256 signed `HttpOnly`, `SameSite=Lax` session cookies (`tabeebcare_session`) verified server-side on protected API routes (`getSessionFromRequest`).
-- **API Abuse Protection**: Sliding-window rate limiting (`src/lib/rate_limit.ts`) across authentication, AI inference, OCR, and voice transcription routes, plus upload size limits (`10 MB` cap) and MIME/extension checks.
-- **HTTP Security Headers**: Configured in `next.config.mjs` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`) alongside `Cache-Control: no-store` on sensitive API responses.
-- **Secret Hygiene**: All API keys (`GROQ_API_KEY`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET`) are loaded strictly from environment variables and excluded via `.gitignore`.
+- Passwords use salted scrypt hashes. Signed HTTP-only cookies are checked against a revocable database session and the account's current status.
+- Doctor access requires an assigned visit. File access also requires an active booking and an explicit attachment. Public listings require approval.
+- Profile sharing and optional AI intake summaries have separate controls. Sensitive profile fields are no longer kept in browser local storage.
+- The system logs care commands, document downloads and AI visit-draft requests. Logging currently does not cover every read.
+- The application uses request limits within each process. Distributed limits and provider-level controls are still needed.
 
----
+## Deployment responsibilities
 
-## Reporting a Vulnerability
+Use TLS, least-privilege database roles, encrypted storage and tested backup recovery. Separate application, migration and provider credentials. Restrict administrative access. Review file handling, consent, data retention and clinical escalation procedures before live use.
 
-If you discover a security vulnerability, data exposure risk, or safety guardrail bypass:
-
-1. **Do NOT open a public GitHub issue** with exploit details or exposed secrets.
-2. Contact the repository maintainer directly via GitHub (`@muhammadali382`) or private advisory with:
-   - Affected endpoint, component, or file path
-   - Clear reproduction steps or proof-of-concept
-   - Impact assessment and suggested remediation (if available)
-3. We aim to acknowledge reports promptly and release a verified fix on `dev` before promoting to `main`.
-
----
-
-## Clinical Safety Boundary
-
-TabeebCare is an **educational health literacy and triage navigation tool** — it is **not** a certified medical device, does **not** claim HIPAA/regulatory certification, and does **not** replace licensed physicians or emergency medical services (`1122` / Umang `0317-4288665`).
+Session signing protects integrity. It does not encrypt profile data. Uploaded documents are stored as database bytes. The application does not supply field-level encryption, malware scanning or an independent medical credential verification service. See [operations](OPERATIONS.md) for the deployment checklist.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 · Development release
+
+- Introduced approved practice search and separate patient, doctor and administrative workspaces.
+- Added availability, bookings, consent, private files, messages, visit summaries, doctor-entered prescriptions, reminders, receipts and review moderation.
+- Replaced the SQLite runtime with PostgreSQL and versioned migrations. Added an explicit backup importer and embedded development database.
+- Added revocable sessions, optional verification and recovery links, video room links and a hosted checkout adapter.
+- Corrected duplicate chat history, incomplete guided exports and stale report attachments. Removed inferred AI schedules from medicine explanations.
+- Updated the frontend toolchain, added integration tests and introduced gated container delivery.
+
 All notable changes to **TabeebCare (طبیب کیئر)** are documented in this file.
 
 ## [Unreleased — `dev`]
