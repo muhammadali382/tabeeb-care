@@ -6,6 +6,8 @@
 | [Dependency maintenance](workflows/dependencies.yml) | Monday at 04:17 UTC, manual runs and relevant dependency pull requests | Installed and available versions, plus npm advisories. High and critical findings fail the audit job. |
 | [Dependabot](dependabot.yml) | Weekly on `dev` | npm, Docker and GitHub Actions proposals. Compatible npm patches and minor versions share a group. |
 
+Keep the Node.js runtime, Docker images and `@types/node` on the same major version. Dependabot leaves Node type major upgrades for a coordinated runtime change. TypeScript 7.0.2 is excluded because the current lint integration requires TypeScript below 6.1. Review the exclusion when upgrading `typescript-eslint`.
+
 ## Review and release
 
 1. Require **Check, test and build** on pull requests. The dependency job only runs for matching files, so leave it out of unconditional branch checks.

@@ -5,6 +5,13 @@ updates:
     target-branch: dev
     schedule:
       interval: weekly
+    # Move the Node runtime and its type definitions together.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # This release conflicts with typescript-eslint 8.76.0.
+      - dependency-name: "typescript"
+        versions: ["7.0.2"]
     groups:
       compatible:
         update-types: [minor, patch]
