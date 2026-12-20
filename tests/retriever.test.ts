@@ -1,3 +1,4 @@
+import { buildSystemPrompt } from "../src/server/ai/context-builder";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { retrieveContext, retrieveDetailedContext } from "../src/lib/rag/retriever";
@@ -5,7 +6,7 @@ import { retrieveContext, retrieveDetailedContext } from "../src/lib/rag/retriev
 describe("WHO-Inspired Clinical Protocol RAG Retriever", () => {
   it("matches cardiac emergency protocol for chest pain and shortness of breath", () => {
     const result = retrieveDetailedContext(
-      "I have sudden crushing chest pain radiating to left arm and shortness of breath"
+      "I have sudden crushing chest pain radiating to left arm and shortness of breath",
     );
     assert.ok(result.matchedProtocols.length > 0);
     assert.equal(result.highestSeverity, "emergency");
@@ -30,4 +31,17 @@ describe("WHO-Inspired Clinical Protocol RAG Retriever", () => {
     assert.equal(result.matchedProtocols.length, 0);
     assert.equal(result.contextText, "");
   });
+});
+
+it("assembles the selected evidence once, with safety rules last", () => {
+  const evidence = "Synthetic protocol";
+  const prompt = buildSystemPrompt(
+    { age: 40, gender: null, allergies: ["Example"], conditions: [], current_medications: [] },
+    evidence,
+  );
+  assert.ok(prompt.includes("Known Drug / Food Allergies: Example"));
+  assert.ok(prompt.indexOf("[PATIENT PROFILE") < prompt.indexOf(evidence));
+  assert.equal(prompt.split(evidence).length, 2);
+  assert.ok(prompt.indexOf(evidence) < prompt.lastIndexOf("[SAFETY RULES"));
+  assert.ok(!buildSystemPrompt(null, "").includes("[CLINICAL PROTOCOL CONTEXT"));
 });

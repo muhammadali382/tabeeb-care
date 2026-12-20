@@ -28,6 +28,16 @@ function cleanStringArray(val: unknown): string[] {
     .slice(0, 6);
 }
 
+async function reportProfile(userId: number): Promise<string> {
+  const found = await findUserWithProfileById(userId);
+  if (!found) throw new ServiceError("Please sign in again.", 401);
+  const { profile } = found;
+  return `Age: ${profile.age || "Not specified"} | Gender: ${profile.gender || "Not specified"}
+Chronic Conditions: ${profile.conditions.join(", ") || "None"}
+Known Allergies: ${profile.allergies.join(", ") || "None"}
+Current Medications: ${profile.current_medications.join(", ") || "None"}`;
+}
+
 export async function generateDoctorReport(
   userId: number,
   input: {
@@ -73,22 +83,7 @@ export async function generateDoctorReport(
     );
   }
 
-  let profileText = "No recorded health profile.";
-
-  try {
-    const found = await findUserWithProfileById(userId);
-    if (found) {
-      const { profile } = found;
-      profileText = `
-Age: ${profile.age || "Not specified"} | Gender: ${profile.gender || "Not specified"}
-Chronic Conditions: ${profile.conditions.join(", ") || "None"}
-Known Allergies: ${profile.allergies.join(", ") || "None"}
-Current Medications: ${profile.current_medications.join(", ") || "None"}`;
-    }
-  } catch (dbErr) {
-    console.warn("Doctor Report profile lookup skipped:", dbErr);
-  }
-
+  const profileText = await reportProfile(userId);
   const ragResult = retrieveDetailedContext(combinedUserText);
 
   const userPrompt = `[PATIENT HEALTH PROFILE]
@@ -187,19 +182,7 @@ export async function analyzeLabReport(
 
   if (reportTextRaw.length > 4000)
     throw new ServiceError("Review one section at a time, up to 4000 characters.");
-  let profileContext = "No recorded patient profile.";
-  try {
-    const found = await findUserWithProfileById(userId);
-    if (found) {
-      const { profile } = found;
-      profileContext = `Age: ${profile.age || "N/A"}, Gender: ${profile.gender || "N/A"}).
-Known Chronic Conditions: ${profile.conditions.join(", ") || "None"}.
-Recorded Allergies: ${profile.allergies.join(", ") || "None"}.
-Current Medications: ${profile.current_medications.join(", ") || "None"}.`;
-    }
-  } catch (dbErr) {
-    console.warn("Report Analyze profile lookup skipped:", dbErr);
-  }
+  const profileContext = await reportProfile(userId);
 
   const userPrompt = `[PATIENT HEALTH PROFILE]
 ${profileContext}

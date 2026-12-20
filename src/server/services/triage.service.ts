@@ -2,9 +2,8 @@ import { checkSafetyGuardrails } from "@/lib/guardrails";
 import { replyLanguage } from "../ai/language";
 import "server-only";
 import groq, { GROQ_MODEL } from "@/server/ai/groq";
-import { buildSystemPrompt, PatientProfileContext } from "@/server/ai/context-builder";
+import { buildSystemPrompt } from "@/server/ai/context-builder";
 import { retrieveDetailedContext } from "@/lib/rag/retriever";
-import { parseJsonArray } from "@/server/profile";
 import { findUserWithProfileById } from "@/server/db/repositories/users.repository";
 import {
   createTriageSession,
@@ -103,18 +102,7 @@ export async function streamTriageConsultation(
   const lastUserMsg =
     [...sanitizedMessages].reverse().find((m) => m.role === "user")?.content || "";
 
-  let profile: PatientProfileContext | null = null;
-  const userWithProfile = await findUserWithProfileById(userId);
-  if (userWithProfile) {
-    profile = {
-      age: userWithProfile.profile.age,
-      gender: userWithProfile.profile.gender,
-      conditions: userWithProfile.profile.conditions,
-      allergies: userWithProfile.profile.allergies,
-      current_medications: userWithProfile.profile.current_medications,
-    };
-  }
-
+  const profile = (await findUserWithProfileById(userId))?.profile ?? null;
   const ragResult = retrieveDetailedContext(lastUserMsg);
   const normalizedUserMsg = lastUserMsg.toLowerCase();
 
@@ -136,12 +124,12 @@ export async function streamTriageConsultation(
     matchedKeywords,
     severity: ragResult.highestSeverity || "routine",
     profileUsed: {
-      conditions: profile ? parseJsonArray(profile.conditions) : [],
-      allergies: profile ? parseJsonArray(profile.allergies) : [],
+      conditions: profile?.conditions ?? [],
+      allergies: profile?.allergies ?? [],
     },
   };
 
-  const { systemPrompt } = buildSystemPrompt(profile, lastUserMsg);
+  const systemPrompt = buildSystemPrompt(profile, ragResult.contextText);
 
   const groqStream = await groq.chat.completions.create({
     model: GROQ_MODEL,
@@ -181,7 +169,7 @@ export async function streamTriageConsultation(
       } catch (err) {
         console.error(
           "Groq stream iteration error:",
-          err instanceof Error ? err.message : "unknown error",
+          err instanceof Error ? err.name : "unknown error",
         );
         controller.error(err);
       }
