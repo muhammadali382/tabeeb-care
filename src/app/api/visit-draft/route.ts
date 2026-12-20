@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/server/db/client";
-import { getSessionFromRequest } from "@/server/security/auth";
+import { requireSession } from "@/server/security/access";
 import { checkRateLimit } from "@/server/security/rate-limit";
 import { handleApiError, NO_STORE_HEADERS, ServiceError } from "@/server/services/errors";
 import groq, { GROQ_MODEL } from "@/server/ai/groq";
 
 export async function POST(req: NextRequest) {
   try {
-    const actor = await getSessionFromRequest(req);
-    if (actor?.role !== "doctor") throw new ServiceError("Doctor account required.", 403);
+    const actor = await requireSession(req, "doctor");
     if (!checkRateLimit("draft:" + actor.sub, 10, 300000).allowed)
       throw new ServiceError("Please retry later.", 429);
     const { appointment } = await req.json();

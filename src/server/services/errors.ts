@@ -17,14 +17,32 @@ export class ServiceError extends Error {
   }
 }
 
+export class RateLimitError extends ServiceError {
+  constructor(readonly retryAfterSeconds: number) {
+    super("Too many requests. Please wait and try again.", 429);
+  }
+}
+
 export function handleApiError(error: unknown, logLabel: string): NextResponse {
   if (error instanceof SyntaxError)
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
   if (error instanceof Error && "code" in error && error.code === "23505")
     return NextResponse.json(
       { error: "Already registered or booked. Refresh and try again." },
-      { status: 409 },
+      { status: 409, headers: NO_STORE_HEADERS },
     );
+  if (error instanceof RateLimitError) {
+    return NextResponse.json(
+      { error: error.message },
+      {
+        status: 429,
+        headers: { ...NO_STORE_HEADERS, "Retry-After": String(error.retryAfterSeconds) },
+      },
+    );
+  }
   if (error instanceof ServiceError) {
     return NextResponse.json(
       { error: error.message, ...(error.details ?? {}) },

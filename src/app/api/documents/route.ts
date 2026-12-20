@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/server/db/client";
+import { requireSession } from "@/server/security/access";
 import { getSessionFromRequest } from "@/server/security/auth";
 import { handleApiError, NO_STORE_HEADERS, ServiceError } from "@/server/services/errors";
 import { checkRateLimit } from "@/server/security/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
-    const actor = await getSessionFromRequest(req);
-    if (actor?.role !== "patient") throw new ServiceError("Patient account required.", 403);
+    const actor = await requireSession(req, "patient");
     if (!checkRateLimit("upload:" + actor.sub, 10, 3600000).allowed)
       throw new ServiceError("Upload limit reached.", 429);
     const data = await req.formData(),

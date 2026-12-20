@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { workspace } from "@/server/services/directory";
 import { applyCommand } from "@/server/services/commands";
-import { getSessionFromRequest } from "@/server/security/auth";
+import { requireSession } from "@/server/security/access";
 import { handleApiError, NO_STORE_HEADERS, ServiceError } from "@/server/services/errors";
 import { checkRateLimit } from "@/server/security/rate-limit";
 
 async function handle(req: NextRequest) {
   try {
-    const session = await getSessionFromRequest(req);
-    if (!session) throw new ServiceError("Sign in again.", 401);
+    const session = await requireSession(req);
     if (req.method === "POST") {
       if (!req.headers.get("content-type")?.includes("application/json"))
         throw new ServiceError("Expected JSON.", 415);
