@@ -12,6 +12,9 @@ updates:
       # This release conflicts with typescript-eslint 8.76.0.
       - dependency-name: "typescript"
         versions: ["7.0.2"]
+      # Tailwind 4 requires a coordinated PostCSS plugin and stylesheet migration.
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
     groups:
       compatible:
         update-types: [minor, patch]
@@ -21,6 +24,9 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: docker
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
     directory: /
     target-branch: dev
     schedule:
