@@ -6,6 +6,7 @@ Run `npm test` with Node 22.13 or newer on the Node 22 line. Tests use Node's te
 | --- | --- |
 | `access.test.ts` | Unauthenticated and wrong-role access, rate limits, no-store responses and revoked sessions |
 | `commands.test.ts` | Role matrix for all 18 commands, required sharing choice and server-owned fields |
+| `doctor-search.test.ts` | Directory ordering, availability, visit mode and combined text and city filters |
 | `profile.test.ts` | Input normalization, age bounds and legacy list parsing |
 | `session.test.ts` | Sign-up, profile update, reminders, logout and fresh sign-in through route handlers |
 | `stream.test.ts` | Fragmented metadata, Urdu text, local emergency replies and truncated headers |

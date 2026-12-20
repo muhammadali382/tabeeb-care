@@ -1,10 +1,11 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, MapPin, CalendarDays } from "lucide-react";
 import type { Directory, Slot, Doctor } from "@/types/care";
 import { DoctorSearch } from "./Search";
+import { searchDoctors, type DoctorFilters } from "./doctor-search";
 import { dateTime, request, useBookingOptions, values } from "./client";
 import { useUser } from "@/features/auth/UserContext";
 import { useLanguage } from "@/components/layout/Language";
@@ -99,17 +100,7 @@ function Booking({ slot, doctor }: { slot: Slot; doctor: Doctor }) {
   );
 }
 
-export function DoctorDirectory({
-  q,
-  city,
-  mode,
-  selected,
-}: {
-  q: string;
-  city: string;
-  mode: string;
-  selected: number;
-}) {
+export function DoctorDirectory({ q, city, mode, selected }: DoctorFilters & { selected: number }) {
   const { user, isLoading } = useUser();
   const [data, setData] = useState<Directory | null>(null);
   const [picked, pick] = useState(selected);
@@ -120,12 +111,9 @@ export function DoctorDirectory({
       .then(setData)
       .catch(() => setError(true));
   }, []);
-  const match = (s: string, term: string) => s.toLowerCase().includes(term.toLowerCase().trim());
-  const doctors = data?.doctors.filter(
-    (d) =>
-      match([d.name, d.clinic, d.specialty].join(" "), q) &&
-      match(d.city, city) &&
-      (!mode || data.slots.some((s) => s.doctor_id === d.id && s.mode === mode)),
+  const doctors = useMemo(
+    () => (data ? searchDoctors(data, { q, city, mode }) : []),
+    [data, q, city, mode],
   );
   return (
     <div className="stack max-w-5xl mx-auto">
@@ -135,7 +123,7 @@ export function DoctorDirectory({
         <p role="alert">Could not load the directory. Please refresh.</p>
       ) : !data ? (
         <p>Loading available appointments…</p>
-      ) : !doctors?.length ? (
+      ) : !doctors.length ? (
         <section className="panel stack">
           <h2 className="text-lg font-semibold">
             {data.doctors.length ? "No matching doctors" : "No approved doctors are listed yet"}
@@ -154,10 +142,7 @@ export function DoctorDirectory({
           )}
         </section>
       ) : (
-        doctors.map((d) => {
-          const slots = data.slots.filter(
-            (s) => s.doctor_id === d.id && (!mode || s.mode === mode),
-          );
+        doctors.map(({ doctor: d, slots }) => {
           const slot = slots.find((s) => s.id === picked);
           return (
             <article key={d.id} className="panel stack">
