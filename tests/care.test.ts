@@ -110,6 +110,11 @@ test("patient, doctor and admin share only authorized visit data", async (t) => 
   assert.equal((await workspace(other)).visits.length, 0);
   assert.equal((await workspace(admin)).visits.length, 0);
   const appointment = visit.id;
+  const bookingEvents = await db.query(
+    "SELECT target FROM audit_events WHERE actor_id=$1 AND action='book'",
+    [p.sub],
+  );
+  assert.deepEqual(bookingEvents.rows, [{ target: appointment }]);
   const message = { action: "message", appointment, body: "Question" };
   await assert.rejects(applyCommand(other, message));
   await applyCommand(p, message);
