@@ -16,7 +16,10 @@ trap '"${compose[@]}" down --volumes --remove-orphans' EXIT
 address=$("${compose[@]}" port app 3000)
 port="${address##*:}"
 [[ "$port" =~ ^[1-9][0-9]*$ ]]
-curl --retry 20 --retry-connrefused --retry-delay 2 --max-time 10 --fail --silent --show-error \
+# Docker may accept the port before Next.js can respond and reset the first connection.
+# Retry only this read-only readiness probe. The smoke test creates an account once.
+curl --retry 20 --retry-all-errors --retry-delay 2 --retry-max-time 60 --max-time 10 \
+  --fail --silent --show-error \
   "http://127.0.0.1:$port/" --output /dev/null
 SMOKE_PORT="$port" node scripts/smoke.mjs
 
