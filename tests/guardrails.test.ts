@@ -23,9 +23,7 @@ describe("Clinical Safety & Crisis Guardrails", () => {
   });
 
   it("detects acute physical emergencies in English and Roman Urdu", () => {
-    const cardiacEn = checkSafetyGuardrails(
-      "Sudden crushing chest pain and shortness of breath"
-    );
+    const cardiacEn = checkSafetyGuardrails("Sudden crushing chest pain and shortness of breath");
     assert.equal(cardiacEn.isAcuteMedicalEmergency, true);
     assert.equal(cardiacEn.isSelfHarmOrCrisis, false);
     assert.equal(cardiacEn.recommendedHelpline?.phone, "1122");
@@ -37,7 +35,7 @@ describe("Clinical Safety & Crisis Guardrails", () => {
 
   it("does not trigger false positives on benign routine symptoms", () => {
     const result = checkSafetyGuardrails(
-      "I have a mild runny nose and slight headache since morning"
+      "I have a mild runny nose and slight headache since morning",
     );
     assert.equal(result.isSelfHarmOrCrisis, false);
     assert.equal(result.isAcuteMedicalEmergency, false);

@@ -16,12 +16,12 @@ function getExtensionForMime(mimeType: string): string {
 
 export async function transcribeAudioUpload(
   audioInput: FormDataEntryValue | null,
-  langRaw: FormDataEntryValue | null
+  langRaw: FormDataEntryValue | null,
 ): Promise<{ text: string; model: string }> {
   if (!process.env.GROQ_API_KEY?.trim()) {
     throw new ServiceError(
       "AI transcription service is not configured (missing GROQ_API_KEY).",
-      503
+      503,
     );
   }
 

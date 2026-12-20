@@ -45,8 +45,14 @@ async function getOcrWorker(): Promise<Worker> {
 }
 
 async function preprocessImageBuffer(inputBuf: Buffer): Promise<Buffer> {
-  const tmpIn = path.join(os.tmpdir(), `tabeeb_ocr_in_${Date.now()}_${Math.random().toString(36).slice(2)}.img`);
-  const tmpOut = path.join(os.tmpdir(), `tabeeb_ocr_out_${Date.now()}_${Math.random().toString(36).slice(2)}.png`);
+  const tmpIn = path.join(
+    os.tmpdir(),
+    `tabeeb_ocr_in_${Date.now()}_${Math.random().toString(36).slice(2)}.img`,
+  );
+  const tmpOut = path.join(
+    os.tmpdir(),
+    `tabeeb_ocr_out_${Date.now()}_${Math.random().toString(36).slice(2)}.png`,
+  );
   try {
     await fs.writeFile(tmpIn, inputBuf);
     await execFileAsync(
@@ -69,7 +75,7 @@ img.save(sys.argv[2], format="PNG")
         tmpIn,
         tmpOut,
       ],
-      { timeout: 6000 }
+      { timeout: 6000 },
     );
     return await fs.readFile(tmpOut);
   } catch {
@@ -81,7 +87,10 @@ img.save(sys.argv[2], format="PNG")
 }
 
 async function extractPdfText(pdfBuf: Buffer): Promise<string> {
-  const tmpPdf = path.join(os.tmpdir(), `tabeeb_pdf_${Date.now()}_${Math.random().toString(36).slice(2)}.pdf`);
+  const tmpPdf = path.join(
+    os.tmpdir(),
+    `tabeeb_pdf_${Date.now()}_${Math.random().toString(36).slice(2)}.pdf`,
+  );
   try {
     await fs.writeFile(tmpPdf, pdfBuf);
     const { stdout } = await execFileAsync("pdftotext", ["-layout", tmpPdf, "-"], {
@@ -95,7 +104,7 @@ async function extractPdfText(pdfBuf: Buffer): Promise<string> {
 
 export async function extractTextFromUpload(
   fileInput: FormDataEntryValue | null,
-  samplePath: FormDataEntryValue | null
+  samplePath: FormDataEntryValue | null,
 ): Promise<{ text: string; confidence: number; engine: string }> {
   let buffer: Buffer;
   let isPdf = false;
@@ -112,26 +121,16 @@ export async function extractTextFromUpload(
     }
     const mime = (fileInput.type || "").toLowerCase();
     const name =
-      "name" in fileInput && typeof fileInput.name === "string"
-        ? fileInput.name.toLowerCase()
-        : "";
-    const hasValidMime = mime
-      ? ALLOWED_MIME_PREFIXES.some((m) => mime.includes(m))
-      : false;
+      "name" in fileInput && typeof fileInput.name === "string" ? fileInput.name.toLowerCase() : "";
+    const hasValidMime = mime ? ALLOWED_MIME_PREFIXES.some((m) => mime.includes(m)) : false;
     const hasValidExt = name ? ALLOWED_EXTS.some((ext) => name.endsWith(ext)) : false;
     if (!hasValidMime && !hasValidExt) {
-      throw new ServiceError(
-        "Unsupported file format. Please upload PNG, JPG, WEBP, or PDF.",
-        415
-      );
+      throw new ServiceError("Unsupported file format. Please upload PNG, JPG, WEBP, or PDF.", 415);
     }
     isPdf = mime.includes("pdf") || name.endsWith(".pdf");
     buffer = Buffer.from(await fileInput.arrayBuffer());
   } else {
-    throw new ServiceError(
-      "Please upload an image (PNG, JPG, WEBP) or PDF medical report",
-      400
-    );
+    throw new ServiceError("Please upload an image (PNG, JPG, WEBP) or PDF medical report", 400);
   }
 
   if (isPdf) {
@@ -147,7 +146,7 @@ export async function extractTextFromUpload(
       if (errCode === "ENOENT") {
         throw new ServiceError(
           "PDF text extraction is unavailable in this server environment. Please upload a PNG or JPG screenshot of your report instead.",
-          422
+          422,
         );
       }
       throw pdfErr;

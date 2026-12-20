@@ -8,7 +8,7 @@ export interface OcrResult {
 
 export async function extractTextFromImage(
   imageSource: File | Blob | string,
-  onProgress?: (percent: number, status: string) => void
+  onProgress?: (percent: number, status: string) => void,
 ): Promise<OcrResult> {
   onProgress?.(20, "Uploading document to local OCR...");
 

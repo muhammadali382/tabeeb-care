@@ -56,7 +56,7 @@ export function retrieveDetailedContext(userMessage: string): RetrievedContextRe
   const contextText = matched
     .map(
       (m, idx) =>
-        `[PROTOCOL ${idx + 1}: ${m.title} (Severity: ${m.severity.toUpperCase()})]\n${m.protocol}`
+        `[PROTOCOL ${idx + 1}: ${m.title} (Severity: ${m.severity.toUpperCase()})]\n${m.protocol}`,
     )
     .join("\n\n");
 

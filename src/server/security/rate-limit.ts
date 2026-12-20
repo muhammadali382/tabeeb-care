@@ -29,7 +29,7 @@ export function getClientIp(req: NextRequest): string {
 export function checkRateLimit(
   key: string,
   limit: number,
-  windowMs: number
+  windowMs: number,
 ): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
   const now = Date.now();
   const windowStart = now - windowMs;
@@ -46,16 +46,11 @@ export function checkRateLimit(
   }
 
   const existing = store.get(key);
-  const recentTimestamps = existing
-    ? existing.timestamps.filter((ts) => ts > windowStart)
-    : [];
+  const recentTimestamps = existing ? existing.timestamps.filter((ts) => ts > windowStart) : [];
 
   if (recentTimestamps.length >= limit) {
     const oldest = recentTimestamps[0] ?? now;
-    const retryAfterSeconds = Math.max(
-      1,
-      Math.ceil((oldest + windowMs - now) / 1000)
-    );
+    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
     store.set(key, { timestamps: recentTimestamps });
     return { allowed: false, remaining: 0, retryAfterSeconds };
   }

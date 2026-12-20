@@ -49,7 +49,9 @@ for (const file of srcFiles) {
 
     // 4. Enforce Light-Theme Design System (allow semi-transparent modal backdrops like bg-slate-900/40)
     if (/\bbg-(slate-900|gray-900|zinc-900|neutral-900|black)(?!\/)\b/.test(line)) {
-      errors.push(`${rel}:${lineNum} — Solid dark background class violates light-theme design system`);
+      errors.push(
+        `${rel}:${lineNum} — Solid dark background class violates light-theme design system`,
+      );
     }
   });
 }
@@ -65,4 +67,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`Static lint passed (${srcFiles.length} source files checked, 0 errors, ${warnings.length} warnings).`);
+console.log(
+  `Static lint passed (${srcFiles.length} source files checked, 0 errors, ${warnings.length} warnings).`,
+);
