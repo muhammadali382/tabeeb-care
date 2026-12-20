@@ -10,7 +10,8 @@ export function MedicalDisclaimerFooter() {
         <p className="text-xs text-slate-500 leading-relaxed flex items-center justify-center gap-1.5">
           <ShieldAlert className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           <span>
-            TabeebCare is an educational health literacy and triage navigation tool. It does not replace professional medical advice, diagnosis, or treatment.
+            TabeebCare is an educational health literacy and triage navigation tool. It does not
+            replace professional medical advice, diagnosis, or treatment.
           </span>
         </p>
         <p className="text-[11px] text-slate-400">
@@ -54,20 +55,31 @@ export function MedicalDisclaimerModal({ featureKey }: { featureKey: "meds" | "t
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
-              <h3 id="medical-disclaimer-title" className="text-base font-bold text-slate-800">Medical Safety Disclaimer</h3>
-              <p>Groq processes text, relevant health details and optional voice recordings for AI features. Remove identifying details before sending.</p>
-            <p className="text-xs text-slate-500">Clinical Guidance &amp; Limitations</p>
+              <h3 id="medical-disclaimer-title" className="text-base font-bold text-slate-800">
+                Medical Safety Disclaimer
+              </h3>
+              <p>
+                Groq processes text, relevant health details and optional voice recordings for AI
+                features. Remove identifying details before sending.
+              </p>
+              <p className="text-xs text-slate-500">Clinical Guidance &amp; Limitations</p>
             </div>
           </div>
 
           <div className="text-xs sm:text-sm text-slate-600 space-y-2.5 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200">
             <p>
-              TabeebCare is an educational health literacy and triage navigation tool. It does not replace professional medical advice, diagnosis, or treatment.
+              TabeebCare is an educational health literacy and triage navigation tool. It does not
+              replace professional medical advice, diagnosis, or treatment.
             </p>
-            <p>Groq processes text, relevant health details and optional voice recordings for AI features. Remove identifying details before sending.</p>
+            <p>
+              Groq processes text, relevant health details and optional voice recordings for AI
+              features. Remove identifying details before sending.
+            </p>
             <p className="text-xs text-slate-500">
-              If you are experiencing chest pain, severe shortness of breath, unconsciousness, or a life-threatening emergency, call{" "}
-              <strong className="text-red-600 font-semibold">1122</strong> or go to the nearest emergency room immediately.
+              If you are experiencing chest pain, severe shortness of breath, unconsciousness, or a
+              life-threatening emergency, call{" "}
+              <strong className="text-red-600 font-semibold">1122</strong> or go to the nearest
+              emergency room immediately.
             </p>
           </div>
         </div>

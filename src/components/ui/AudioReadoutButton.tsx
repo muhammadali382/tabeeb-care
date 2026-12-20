@@ -56,9 +56,7 @@ export function AudioReadoutButton({ text, className }: AudioReadoutButtonProps)
 
     const utterance = new SpeechSynthesisUtterance(cleaned);
     const voices = window.speechSynthesis.getVoices();
-    const enVoice = voices.find(
-      (v) => v.lang.startsWith("en-") || v.lang === "en"
-    );
+    const enVoice = voices.find((v) => v.lang.startsWith("en-") || v.lang === "en");
     if (enVoice) {
       utterance.voice = enVoice;
     }
@@ -87,7 +85,7 @@ export function AudioReadoutButton({ text, className }: AudioReadoutButtonProps)
         isPlaying
           ? "bg-teal-600 text-white animate-pulse"
           : "bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200/80",
-        className
+        className,
       )}
     >
       {isPlaying ? (

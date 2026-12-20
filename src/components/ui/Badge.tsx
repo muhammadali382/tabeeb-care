@@ -33,7 +33,7 @@ export function Badge({
         "inline-flex items-center gap-1 border font-medium transition-colors",
         variantStyles[variant],
         sizeStyles[size],
-        className
+        className,
       )}
       {...props}
     >

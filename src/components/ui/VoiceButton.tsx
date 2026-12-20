@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Mic, Square, Loader2 } from "lucide-react";
-import {useLanguage} from "@/components/layout/Language";
+import { useLanguage } from "@/components/layout/Language";
 import clsx from "clsx";
 
 interface VoiceButtonProps {
@@ -31,11 +31,8 @@ declare global {
 
 type VoiceMode = "whisper" | "webspeech" | "none";
 
-export function VoiceButton({
-  onTranscript,
-  className,
-}: VoiceButtonProps) {
-  const {language}=useLanguage();
+export function VoiceButton({ onTranscript, className }: VoiceButtonProps) {
+  const { language } = useLanguage();
   const [mode, setMode] = useState<VoiceMode>("none");
   const [isListening, setIsListening] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -61,8 +58,7 @@ export function VoiceButton({
       return;
     }
 
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       setMode("webspeech");
       return;
@@ -110,7 +106,7 @@ export function VoiceButton({
     try {
       const formData = new FormData();
       formData.append("file", blob, "recording.webm");
-      formData.append("lang", language==="en"?"en-US":"ur-PK");
+      formData.append("lang", language === "en" ? "en-US" : "ur-PK");
 
       const res = await fetch("/api/transcribe", {
         method: "POST",
@@ -161,7 +157,9 @@ export function VoiceButton({
         "audio/mp4",
       ];
       const chosenMime = preferredTypes.find(
-        (type) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(type)
+        (type) =>
+          typeof MediaRecorder.isTypeSupported === "function" &&
+          MediaRecorder.isTypeSupported(type),
       );
 
       const recorder = chosenMime
@@ -219,11 +217,10 @@ export function VoiceButton({
     }
 
     try {
-      const SpeechRecognition =
-        window.SpeechRecognition || window.webkitSpeechRecognition;
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) return;
       const recognition = new SpeechRecognition();
-      recognition.lang = language==="en"?"en-US":"ur-PK";
+      recognition.lang = language === "en" ? "en-US" : "ur-PK";
       recognition.continuous = false;
       recognition.interimResults = false;
 
@@ -267,23 +264,23 @@ export function VoiceButton({
           isTranscribing
             ? "Transcribing voice"
             : isListening
-            ? "Stop recording"
-            : "Start voice input"
+              ? "Stop recording"
+              : "Start voice input"
         }
         title={
           isTranscribing
             ? "Transcribing with Groq Whisper..."
             : isListening
-            ? "Recording... Click to stop & transcribe"
-            : "Voice dictation (Click to start, click again to stop)"
+              ? "Recording... Click to stop & transcribe"
+              : "Voice dictation (Click to start, click again to stop)"
         }
         className={clsx(
           "min-w-[44px] min-h-[44px] p-2.5 rounded-xl transition-all flex items-center justify-center shrink-0 shadow-2xs",
           isTranscribing
             ? "bg-teal-100 text-teal-700 border border-teal-300 cursor-wait"
             : isListening
-            ? "bg-red-500 text-white animate-pulse ring-4 ring-red-100"
-            : "bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200"
+              ? "bg-red-500 text-white animate-pulse ring-4 ring-red-100"
+              : "bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200",
         )}
       >
         {isTranscribing ? (

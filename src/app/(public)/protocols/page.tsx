@@ -5,14 +5,7 @@ import Link from "next/link";
 import { CLINICAL_PROTOCOLS, ClinicalProtocol } from "@/lib/rag/clinical_protocols";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { TriageBadge } from "@/features/triage/TriageBadge";
-import {
-  BookOpen,
-  Search,
-  PhoneCall,
-  ShieldCheck,
-  ArrowRight,
-  Tag,
-} from "lucide-react";
+import { BookOpen, Search, PhoneCall, ShieldCheck, ArrowRight, Tag } from "lucide-react";
 
 type SeverityFilter = "all" | ClinicalProtocol["severity"];
 
@@ -75,7 +68,9 @@ export default function ProtocolsPage() {
         <div className="flex items-start gap-2.5 text-xs sm:text-sm text-red-900">
           <PhoneCall className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
           <span>
-            <strong>Emergency Rule:</strong> If you or someone nearby has chest pain, difficulty breathing, severe bleeding, or thoughts of self-harm, call <strong>Rescue 1122</strong> or <strong>Umang Helpline (0317-4288665)</strong> immediately.
+            <strong>Emergency Rule:</strong> If you or someone nearby has chest pain, difficulty
+            breathing, severe bleeding, or thoughts of self-harm, call <strong>Rescue 1122</strong>{" "}
+            or <strong>Umang Helpline (0317-4288665)</strong> immediately.
           </span>
         </div>
         <a
@@ -133,7 +128,9 @@ export default function ProtocolsPage() {
           <CardContent className="p-10 text-center space-y-2">
             <ShieldCheck className="w-8 h-8 text-slate-300 mx-auto" />
             <p className="text-sm font-semibold text-slate-700">No protocols match your filter.</p>
-            <p className="text-xs text-slate-500">Try clearing your search query or selecting All.</p>
+            <p className="text-xs text-slate-500">
+              Try clearing your search query or selecting All.
+            </p>
           </CardContent>
         </Card>
       ) : (
@@ -142,16 +139,12 @@ export default function ProtocolsPage() {
             <Card key={item.id} className="rounded-2xl border-slate-200 shadow-sm flex flex-col">
               <CardHeader className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/60">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle className="text-base font-bold text-slate-900">
-                    {item.title}
-                  </CardTitle>
+                  <CardTitle className="text-base font-bold text-slate-900">{item.title}</CardTitle>
                   <TriageBadge level={item.severity} />
                 </div>
               </CardHeader>
               <CardContent className="p-4 sm:p-5 space-y-4 flex-1 flex flex-col justify-between">
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  {item.protocol}
-                </p>
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">{item.protocol}</p>
 
                 <div className="pt-2 border-t border-slate-100 space-y-1.5">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1">

@@ -30,7 +30,7 @@ export function MarkdownRenderer({ content, className }: MarkdownRendererProps) 
               "font-bold",
               isEmergencyHighlight
                 ? "text-red-700 bg-red-50 px-1 py-0.5 rounded border border-red-200/60"
-                : "text-slate-900"
+                : "text-slate-900",
             )}
           >
             {inner}
@@ -42,12 +42,7 @@ export function MarkdownRenderer({ content, className }: MarkdownRendererProps) 
   };
 
   return (
-    <div
-      className={clsx(
-        "space-y-2 text-sm leading-relaxed break-words font-sans",
-        className
-      )}
-    >
+    <div className={clsx("space-y-2 text-sm leading-relaxed break-words font-sans", className)}>
       {lines.map((line, idx) => {
         const trimmed = line.trim();
 

@@ -8,9 +8,7 @@ interface PrescriptionImageUploaderProps {
   onExtractedText: (text: string) => void;
 }
 
-export function PrescriptionImageUploader({
-  onExtractedText,
-}: PrescriptionImageUploaderProps) {
+export function PrescriptionImageUploader({ onExtractedText }: PrescriptionImageUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -29,7 +27,7 @@ export function PrescriptionImageUploader({
       const res = await extractTextFromImage(source, (pct) => setProgress(pct));
       if (!res.text) {
         setError(
-          "Could not read clear text from this image. Try a clearer printed photo or type below."
+          "Could not read clear text from this image. Try a clearer printed photo or type below.",
         );
       } else {
         onExtractedText(res.text);
@@ -77,7 +75,9 @@ export function PrescriptionImageUploader({
           </button>
           <button
             type="button"
-            onClick={() => void runPrescriptionOcr("/demo-prescription.png", "/demo-prescription.png")}
+            onClick={() =>
+              void runPrescriptionOcr("/demo-prescription.png", "/demo-prescription.png")
+            }
             disabled={isScanning}
             className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg bg-white border border-teal-300 hover:bg-teal-50 text-teal-800 text-xs font-bold shadow-2xs transition-colors disabled:opacity-50"
           >
