@@ -12,3 +12,11 @@ docs
 node_modules
 *.tsbuildinfo
 *.log
+coverage
+playwright-report
+test-results
+.npmrc
+*.pem
+*.key
+*.sqlite*
+*.dump

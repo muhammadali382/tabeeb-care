@@ -41,3 +41,7 @@ out/
 coverage/
 playwright-report/
 test-results/
+*.sqlite*
+*.dump
+*.pem
+*.key
