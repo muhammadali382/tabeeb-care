@@ -19,23 +19,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { AudioReadoutButton } from "@/components/ui/AudioReadoutButton";
 import { extractTextFromImage } from "@/lib/ocr/client_ocr";
-
-export interface LabMarker {
-  name: string;
-  value: string;
-  reference_range: string;
-  status: "high" | "low" | "normal";
-  explanation_en: string;
-}
-
-export interface LabReportAnalysis {
-  report_title: string;
-  overall_status: "urgent" | "attention_needed" | "normal";
-  summary_en: string;
-  markers: LabMarker[];
-  profile_alerts?: string[];
-  next_steps_en: string;
-}
+import type { LabReportAnalysis } from "@/types";
 
 interface MedicalReportScannerProps {
   isOpen: boolean;
@@ -81,7 +65,7 @@ export function MedicalReportScanner({
       setOcrConfidence(result.confidence);
       if (!result.text) {
         setError(
-          "No clear text could be extracted. Please upload a sharper image or edit the text box below."
+          "No clear text could be extracted. Please upload a sharper image or edit the text box below.",
         );
       }
     } catch (err) {
@@ -184,7 +168,8 @@ export function MedicalReportScanner({
                 Upload &amp; Analyze Medical / Lab Report (OCR)
               </h3>
               <p className="text-xs text-slate-500 truncate">
-                Upload a printed lab report photo (CBC, HbA1c, Glucose, Lipids) for instant OCR + AI breakdown
+                Upload a printed lab report photo (CBC, HbA1c, Glucose, Lipids) for instant OCR + AI
+                breakdown
               </p>
             </div>
           </div>
@@ -329,9 +314,7 @@ export function MedicalReportScanner({
                   <h4 className="text-sm sm:text-base font-extrabold text-teal-950">
                     {analysis.report_title}
                   </h4>
-                  <AudioReadoutButton
-                    text={`${analysis.summary_en}. ${analysis.next_steps_en}`}
-                  />
+                  <AudioReadoutButton text={`${analysis.summary_en}. ${analysis.next_steps_en}`} />
                 </div>
                 <p className="text-xs sm:text-sm text-teal-900 leading-relaxed">
                   {analysis.summary_en}
@@ -361,8 +344,8 @@ export function MedicalReportScanner({
                         marker.status === "high"
                           ? "bg-red-50/40 border-red-200"
                           : marker.status === "low"
-                          ? "bg-amber-50/40 border-amber-200"
-                          : "bg-white border-slate-200"
+                            ? "bg-amber-50/40 border-amber-200"
+                            : "bg-white border-slate-200"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -388,9 +371,7 @@ export function MedicalReportScanner({
               )}
 
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
-                <strong className="text-slate-900 block">
-                  Recommended Next Steps to Discuss:
-                </strong>
+                <strong className="text-slate-900 block">Recommended Next Steps to Discuss:</strong>
                 <p className="leading-relaxed">{analysis.next_steps_en}</p>
               </div>
             </div>

@@ -2,7 +2,8 @@
 
 import React from "react";
 import { User as UserIcon, Bot, HelpCircle } from "lucide-react";
-import { TriageBadge, TriageLevel } from "./TriageBadge";
+import type { TriageLevel } from "@/types";
+import { TriageBadge } from "./TriageBadge";
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 import { AudioReadoutButton } from "@/components/ui/AudioReadoutButton";
 import clsx from "clsx";
@@ -13,11 +14,7 @@ interface ChatBubbleProps {
   onOpenExplain?: () => void;
 }
 
-export function ChatBubble({
-  role,
-  content,
-  onOpenExplain,
-}: ChatBubbleProps) {
+export function ChatBubble({ role, content, onOpenExplain }: ChatBubbleProps) {
   const isUser = role === "user";
 
   let triageLevel: TriageLevel | null = null;
@@ -48,15 +45,12 @@ export function ChatBubble({
 
   return (
     <div
-      className={clsx(
-        "flex gap-3 w-full transition-all",
-        isUser ? "justify-end" : "justify-start"
-      )}
+      className={clsx("flex gap-3 w-full transition-all", isUser ? "justify-end" : "justify-start")}
     >
       <div
         className={clsx(
           "flex gap-2.5 sm:gap-3 max-w-[95%] sm:max-w-[85%]",
-          isUser ? "flex-row-reverse" : "flex-row"
+          isUser ? "flex-row-reverse" : "flex-row",
         )}
       >
         <div
@@ -64,7 +58,7 @@ export function ChatBubble({
             "w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 text-xs font-bold shadow-xs mt-0.5",
             isUser
               ? "bg-teal-100 text-teal-800 border border-teal-200"
-              : "bg-teal-600 text-white shadow-teal-700/20"
+              : "bg-teal-600 text-white shadow-teal-700/20",
           )}
         >
           {isUser ? <UserIcon className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
@@ -92,7 +86,7 @@ export function ChatBubble({
               "p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed shadow-xs transition-colors min-w-0",
               isUser
                 ? "bg-teal-600 text-white rounded-tr-xs"
-                : "bg-white text-slate-800 border border-slate-200 rounded-tl-xs"
+                : "bg-white text-slate-800 border border-slate-200 rounded-tl-xs",
             )}
           >
             {isUser ? (

@@ -21,7 +21,9 @@ export function CrisisGuardrailBanner() {
               </span>
             </div>
             <p className="text-xs sm:text-sm text-red-900 leading-relaxed max-w-2xl">
-              If you are experiencing severe emotional distress or thoughts of self-harm, please connect with a compassionate professional right now. Your life is deeply valuable and immediate support is available.
+              If you are experiencing severe emotional distress or thoughts of self-harm, please
+              connect with a compassionate professional right now. Your life is deeply valuable and
+              immediate support is available.
             </p>
           </div>
         </div>

@@ -2,7 +2,7 @@ import React from "react";
 import { AlertCircle, AlertTriangle, Clock, Home } from "lucide-react";
 import clsx from "clsx";
 
-export type TriageLevel = "emergency" | "urgent" | "routine" | "home";
+import type { TriageLevel } from "@/types";
 
 interface TriageBadgeProps {
   level: TriageLevel | string;
@@ -56,7 +56,7 @@ export function TriageBadge({ level, className }: TriageBadgeProps) {
       className={clsx(
         "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border shadow-2xs font-sans",
         config.bg,
-        className
+        className,
       )}
     >
       <Icon className={clsx("w-4 h-4 shrink-0 animate-pulse", config.iconColor)} />
@@ -64,9 +64,7 @@ export function TriageBadge({ level, className }: TriageBadgeProps) {
         <span className="text-xs font-bold tracking-wide uppercase leading-tight">
           {config.label}
         </span>
-        <span className="text-[11px] opacity-80 leading-tight">
-          {config.subtext}
-        </span>
+        <span className="text-[11px] opacity-80 leading-tight">{config.subtext}</span>
       </div>
     </div>
   );

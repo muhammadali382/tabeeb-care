@@ -14,17 +14,7 @@ import {
   ListChecks,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-
-export interface StructuredDoctorReport {
-  triage_level?: string;
-  chief_complaint_en?: string;
-  situation_en?: string;
-  timeline_en?: string[];
-  assessment_en?: string;
-  lab_findings_summary_en?: string | null;
-  recommendations_en?: string;
-  questions_for_doctor_en?: string[];
-}
+import type { StructuredDoctorReport } from "@/types";
 
 interface SbarCardProps {
   isOpen: boolean;
@@ -82,8 +72,7 @@ export function SbarCard({
     "Clinical assessment generated through WHO-inspired triage protocols.";
 
   const displayRecommendation =
-    structuredReport?.recommendations_en ||
-    "Ask your doctor which next steps apply to you.";
+    structuredReport?.recommendations_en || "Ask your doctor which next steps apply to you.";
 
   const displayDoctorQuestions = structuredReport?.questions_for_doctor_en || [];
 
@@ -226,7 +215,9 @@ Prepared via TabeebCare Clinical Navigation Platform
               <span className="text-slate-400 block uppercase font-bold text-[10px]">
                 Patient Name
               </span>
-              <strong className="text-slate-900 text-sm block mt-0.5 break-words">{patientName}</strong>
+              <strong className="text-slate-900 text-sm block mt-0.5 break-words">
+                {patientName}
+              </strong>
             </div>
             <div>
               <span className="text-slate-400 block uppercase font-bold text-[10px]">
@@ -258,8 +249,8 @@ Prepared via TabeebCare Clinical Navigation Platform
           <div className="space-y-4">
             <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
               <h4 className="text-xs font-bold text-teal-800 uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0" />
-                S — Situation (Presenting Complaint)
+                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0" />S — Situation
+                (Presenting Complaint)
               </h4>
               <p className="text-xs sm:text-sm text-slate-800 leading-relaxed pl-3.5 border-l-2 border-teal-200">
                 {displaySituation}
@@ -282,8 +273,8 @@ Prepared via TabeebCare Clinical Navigation Platform
 
             <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
               <h4 className="text-xs font-bold text-teal-800 uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0" />
-                B — Background (Medical History &amp; Medications)
+                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0" />B — Background
+                (Medical History &amp; Medications)
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pl-3.5 border-l-2 border-teal-200">
                 <div>
@@ -315,8 +306,8 @@ Prepared via TabeebCare Clinical Navigation Platform
 
             <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1">
               <h4 className="text-xs font-bold text-teal-800 uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0" />
-                A — Assessment (Clinical Symptoms &amp; Observations)
+                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0" />A — Assessment
+                (Clinical Symptoms &amp; Observations)
               </h4>
               <div className="text-xs sm:text-sm text-slate-800 leading-relaxed pl-3.5 border-l-2 border-teal-200 whitespace-pre-wrap max-h-48 overflow-y-auto">
                 {displayAssessment}
@@ -325,8 +316,8 @@ Prepared via TabeebCare Clinical Navigation Platform
 
             <div className="p-3.5 rounded-xl border border-teal-200 bg-teal-50/50 space-y-1">
               <h4 className="text-xs font-bold text-teal-900 uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0" />
-                R — Recommendation (Suggested Clinical Focus)
+                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0" />R — Recommendation
+                (Suggested Clinical Focus)
               </h4>
               <p className="text-xs sm:text-sm text-teal-950 leading-relaxed pl-3.5 border-l-2 border-teal-400">
                 {displayRecommendation}
@@ -389,7 +380,12 @@ Prepared via TabeebCare Clinical Navigation Platform
             <Button variant="outline" size="sm" onClick={onClose} className="min-h-[40px]">
               Close
             </Button>
-            <Button variant="primary" size="sm" onClick={handlePrint} className="gap-1.5 shadow-sm min-h-[40px]">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handlePrint}
+              className="gap-1.5 shadow-sm min-h-[40px]"
+            >
               <Printer className="w-4 h-4" />
               <span>Print / Save PDF</span>
             </Button>

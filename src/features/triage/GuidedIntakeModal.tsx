@@ -14,11 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { VoiceButton } from "@/components/ui/VoiceButton";
-
-export interface IntakeAnswerItem {
-  question: string;
-  answer: string;
-}
+import type { IntakeAnswerItem } from "@/types";
 
 interface GuidedIntakeModalProps {
   isOpen: boolean;
@@ -75,7 +71,8 @@ const INTAKE_QUESTIONS = [
   },
   {
     id: "meds_taken",
-    questionEn: "Have you taken any medicines for this yet, or anything else the doctor should know?",
+    questionEn:
+      "Have you taken any medicines for this yet, or anything else the doctor should know?",
     placeholderEn: "e.g., Took acetaminophen 500mg twice; blood sugar was 186 mg/dL this morning",
     quickChipsEn: [
       "Took acetaminophen 500mg",
@@ -135,7 +132,9 @@ export function GuidedIntakeModal({
 
   const handleGenerate = async () => {
     if (answeredCount < 3) {
-      setLocalError("Please answer at least 3 questions to generate a comprehensive doctor report.");
+      setLocalError(
+        "Please answer at least 3 questions to generate a comprehensive doctor report.",
+      );
       return;
     }
     setLocalError(null);
@@ -210,8 +209,8 @@ export function GuidedIntakeModal({
                     isCurrent
                       ? "bg-teal-600 text-white border-teal-600 shadow-2xs"
                       : isDone
-                      ? "bg-teal-50 text-teal-800 border-teal-200"
-                      : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100"
+                        ? "bg-teal-50 text-teal-800 border-teal-200"
+                        : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100"
                   }`}
                 >
                   {isDone && !isCurrent && <CheckCircle2 className="w-3 h-3 text-teal-600" />}

@@ -4,17 +4,7 @@ import React from "react";
 import { X, ShieldCheck, Tag, UserCheck, BookOpen, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-
-export interface RetrievalMeta {
-  type: "meta";
-  protocols: { id: string; title: string }[];
-  matchedKeywords: string[];
-  severity: "emergency" | "urgent" | "routine" | "home" | string;
-  profileUsed: {
-    conditions: string[];
-    allergies: string[];
-  };
-}
+import type { RetrievalMeta } from "@/types";
 
 interface ExplainabilityModalProps {
   isOpen: boolean;
@@ -22,11 +12,7 @@ interface ExplainabilityModalProps {
   metadata: RetrievalMeta | null;
 }
 
-export function ExplainabilityModal({
-  isOpen,
-  onClose,
-  metadata,
-}: ExplainabilityModalProps) {
+export function ExplainabilityModal({ isOpen, onClose, metadata }: ExplainabilityModalProps) {
   if (!isOpen) return null;
 
   const hasProtocols = metadata && metadata.protocols && metadata.protocols.length > 0;
@@ -73,10 +59,10 @@ export function ExplainabilityModal({
                   severity === "emergency"
                     ? "emergency"
                     : severity === "urgent"
-                    ? "warning"
-                    : severity === "routine"
-                    ? "info"
-                    : "safe"
+                      ? "warning"
+                      : severity === "routine"
+                        ? "info"
+                        : "safe"
                 }
                 size="md"
               >
@@ -86,8 +72,8 @@ export function ExplainabilityModal({
                 {severity === "emergency"
                   ? "Immediate life-safety or acute concern"
                   : severity === "urgent"
-                  ? "Prompt evaluation required within 24 hours"
-                  : "Routine outpatient or home observation"}
+                    ? "Prompt evaluation required within 24 hours"
+                    : "Routine outpatient or home observation"}
               </span>
             </div>
           </div>

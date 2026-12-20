@@ -15,6 +15,7 @@ export interface TriageSessionRecord {
 }
 
 export interface RetrievalMeta {
+  type: "meta";
   protocols: { id: string; title: string }[];
   matchedKeywords: string[];
   severity: string;
@@ -50,20 +51,18 @@ export interface StructuredDoctorReport {
 }
 
 export interface LabMarker {
-  test_name: string;
+  name: string;
   value: string;
-  unit?: string;
-  reference_range?: string;
-  status: "high" | "low" | "normal" | "borderline" | "unknown";
-  meaning_en: string;
+  reference_range: string;
+  status: "high" | "low" | "normal";
+  explanation_en: string;
 }
 
 export interface LabReportAnalysis {
-  report_title?: string;
-  overall_urgency?: string;
-  summary_en?: string;
-  markers?: LabMarker[];
-  profile_correlations?: string[];
-  recommended_next_steps?: string[];
-  questions_for_doctor?: string[];
+  report_title: string;
+  overall_status: "urgent" | "attention_needed" | "normal";
+  summary_en: string;
+  markers: LabMarker[];
+  profile_alerts?: string[];
+  next_steps_en: string;
 }

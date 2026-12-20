@@ -10,15 +10,7 @@ import { findUserWithProfileById } from "@/server/db/repositories/users.reposito
 import { createTriageSession } from "@/server/db/repositories/triage.repository";
 import { ServiceError } from "./errors";
 
-export interface IntakeQA {
-  question: string;
-  answer: string;
-}
-
-export interface ChatMsg {
-  role: string;
-  content: string;
-}
+import type { IntakeAnswerItem, TriageMessage, LabReportAnalysis } from "@/types";
 
 const MIN_REQUIRED_QUESTIONS = 3;
 
@@ -39,8 +31,8 @@ function cleanStringArray(val: unknown): string[] {
 export async function generateDoctorReport(
   userId: number,
   input: {
-    intakeAnswers?: IntakeQA[];
-    messages?: ChatMsg[];
+    intakeAnswers?: IntakeAnswerItem[];
+    messages?: TriageMessage[];
     labReportSummary?: string | null;
   },
 ) {
@@ -178,7 +170,10 @@ Synthesize ALL patient answers above into a concise, accurate SBAR Doctor Handov
   };
 }
 
-export async function analyzeLabReport(userId: number, reportTextRaw: unknown) {
+export async function analyzeLabReport(
+  userId: number,
+  reportTextRaw: unknown,
+): Promise<LabReportAnalysis> {
   if (!process.env.GROQ_API_KEY?.trim()) {
     throw new ServiceError("AI service is not configured (missing GROQ_API_KEY).", 503);
   }

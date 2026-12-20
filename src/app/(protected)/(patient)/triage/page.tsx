@@ -8,10 +8,10 @@ import { useUser } from "@/features/auth/UserContext";
 import { ChatBubble } from "@/features/triage/ChatBubble";
 import { EmergencyBanner } from "@/features/triage/EmergencyBanner";
 import { CrisisGuardrailBanner } from "@/features/triage/CrisisGuardrailBanner";
-import { SbarCard, StructuredDoctorReport } from "@/features/triage/SbarCard";
-import { GuidedIntakeModal, IntakeAnswerItem } from "@/features/triage/GuidedIntakeModal";
+import { SbarCard } from "@/features/triage/SbarCard";
+import { GuidedIntakeModal } from "@/features/triage/GuidedIntakeModal";
 import { MedicalReportScanner } from "@/features/triage/MedicalReportScanner";
-import { ExplainabilityModal, RetrievalMeta } from "@/features/triage/ExplainabilityModal";
+import { ExplainabilityModal } from "@/features/triage/ExplainabilityModal";
 import { VoiceButton } from "@/components/ui/VoiceButton";
 import { MedicalDisclaimerModal } from "@/components/layout/MedicalDisclaimer";
 import { Button } from "@/components/ui/Button";
@@ -35,10 +35,12 @@ import {
   History,
 } from "lucide-react";
 
-interface Message {
-  role: "user" | "assistant" | "system";
-  content: string;
-}
+import type {
+  TriageMessage,
+  StructuredDoctorReport,
+  RetrievalMeta,
+  IntakeAnswerItem,
+} from "@/types";
 
 export default function TriagePage() {
   const thread = useRef("");
@@ -46,7 +48,7 @@ export default function TriagePage() {
   const router = useRouter();
   const { user, profile, isLoading: isUserLoading } = useUser();
 
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<TriageMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [currentTriageLevel, setCurrentTriageLevel] = useState<string | null>(null);
@@ -124,7 +126,7 @@ export default function TriagePage() {
       setCurrentTriageLevel("emergency");
     }
 
-    const newMessages: Message[] = [...messages, { role: "user", content: text.trim() }];
+    const newMessages: TriageMessage[] = [...messages, { role: "user", content: text.trim() }];
     setMessages(newMessages);
     setInputMessage("");
     setIsStreaming(true);
