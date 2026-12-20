@@ -1,75 +1,9 @@
 import "server-only";
-import { z } from "zod";
+import { parseCommand, type Command } from "./care/command";
 import { getDb, type Sql } from "../db/client";
 import { ServiceError } from "./errors";
 import type { Actor } from "@/types/care";
-import type { Role } from "@/types";
 
-const text = (max = 200) => z.string().trim().min(1).max(max);
-const id = z.number().int().positive();
-const visit = { appointment: id };
-const rx = z.object({ medicine: text(), instructions: text(500), duration: text(100) });
-const command = z.discriminatedUnion("action", [
-  z.object({
-    action: z.literal("apply"),
-    registration: text(60),
-    specialty: text(100),
-    qualification: text(),
-    city: text(100),
-    clinic: text(),
-    experience: z.number().int().min(0).max(80),
-    fee: z.number().int().min(0).max(1000000),
-    bio: text(1200),
-  }),
-  z.object({ action: z.literal("verify"), id, approve: z.boolean() }),
-  z.object({ action: z.literal("active"), id, active: z.boolean() }),
-  z.object({ action: z.literal("publish"), ...visit, publish: z.boolean() }),
-  z.object({
-    action: z.literal("slot"),
-    start: z.iso.datetime(),
-    mode: z.enum(["online", "clinic"]),
-  }),
-  z.object({ action: z.literal("withdraw"), id }),
-  z.object({
-    action: z.literal("book"),
-    slot: id,
-    reason: text(3000),
-    dependent: id.optional(),
-    share: z.boolean(),
-    draftConsent: z.boolean().optional(),
-    document: id.optional(),
-  }),
-  z.object({ action: z.literal("reschedule"), ...visit, slot: id }),
-  z.object({ action: z.literal("cancel"), ...visit }),
-  z.object({ action: z.literal("message"), ...visit, body: text(2000) }),
-  z.object({
-    action: z.literal("finish"),
-    ...visit,
-    summary: text(5000),
-    followUp: z.iso.date().optional(),
-    prescriptions: z.array(rx).max(20),
-    confirm: z.literal(true),
-  }),
-  z.object({ action: z.literal("receipt"), ...visit, method: z.enum(["cash", "transfer"]) }),
-  z.object({
-    action: z.literal("review"),
-    ...visit,
-    rating: z.number().int().min(1).max(5),
-    comment: text(500),
-  }),
-  z.object({
-    action: z.literal("family"),
-    name: text(100),
-    relationship: text(50),
-    birth: z.iso.date(),
-    consent: z.literal(true),
-  }),
-  z.object({ action: z.literal("remind"), label: text(), time: z.iso.time({ precision: -1 }) }),
-  z.object({ action: z.literal("taken"), id }),
-  z.object({ action: z.literal("removeReminder"), id }),
-  z.object({ action: z.literal("seen") }),
-]);
-type Command = z.infer<typeof command>;
 function requireState(
   ok: unknown,
   message = "This action is not available.",
@@ -110,10 +44,8 @@ async function reserve(
 
 async function execute(tx: Sql, actor: Actor, c: Command) {
   const me = actor.sub;
-  const only = (role: Role) => requireState(actor.role === role, "Access denied.", 403);
   switch (c.action) {
     case "apply": {
-      only("doctor");
       const updated = await tx.query(
         `INSERT INTO doctors(user_id,registration,specialty,qualification,city,clinic,experience,fee,bio)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
@@ -137,7 +69,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       return;
     }
     case "verify": {
-      only("admin");
       const updated = await tx.query(
         "UPDATE doctors SET state=$2,reviewed_at=now(),reviewed_by=$3 WHERE user_id=$1 AND state='pending' RETURNING user_id",
         [c.id, c.approve ? "approved" : "rejected", me],
@@ -152,7 +83,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       );
     }
     case "active":
-      only("admin");
       requireState(
         (
           await tx.query("UPDATE users SET active=$2 WHERE id=$1 AND role<>'admin' RETURNING id", [
@@ -164,7 +94,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       if (!c.active) await tx.query("DELETE FROM sessions WHERE user_id=$1", [c.id]);
       return;
     case "publish":
-      only("admin");
       requireState(
         (
           await tx.query(
@@ -175,7 +104,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       );
       return;
     case "slot": {
-      only("doctor");
       const start = new Date(c.start);
       requireState(
         start.getTime() > Date.now() && start.getTime() % 1800000 === 0,
@@ -195,7 +123,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       return;
     }
     case "withdraw":
-      only("doctor");
       await tx.query("SELECT id FROM slots WHERE doctor_id=$1 AND id=$2 FOR UPDATE", [me, c.id]);
       requireState(
         (
@@ -207,7 +134,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       );
       return;
     case "family":
-      only("patient");
       requireState(new Date(c.birth) <= new Date(), "Invalid birth date.", 400);
       await tx.query(
         "INSERT INTO dependents(owner_id,name,relationship,birth_date) VALUES($1,$2,$3,$4)",
@@ -215,7 +141,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       );
       return;
     case "remind":
-      only("patient");
       await tx.query("INSERT INTO reminders(patient_id,label,at_time) VALUES($1,$2,$3)", [
         me,
         c.label,
@@ -223,21 +148,18 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       ]);
       return;
     case "taken":
-      only("patient");
       await tx.query(
         "UPDATE reminders SET taken_on=(now() AT TIME ZONE 'Asia/Karachi')::date WHERE id=$1 AND patient_id=$2",
         [c.id, me],
       );
       return;
     case "removeReminder":
-      only("patient");
       await tx.query("DELETE FROM reminders WHERE id=$1 AND patient_id=$2", [c.id, me]);
       return;
     case "seen":
       await tx.query("UPDATE notifications SET seen=true WHERE user_id=$1", [me]);
       return;
     case "book": {
-      only("patient");
       if (c.dependent)
         requireState(
           (
@@ -299,7 +221,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
   const other = v.patient_id === me ? v.doctor_id : v.patient_id;
   const ref = "Appointment #" + c.appointment;
   if (c.action === "receipt") {
-    only("doctor");
     requireState(v.status === "completed");
     await tx.query(
       "INSERT INTO payments(appointment_id,amount,method,recorded_by) VALUES($1,$2,$3,$4)",
@@ -308,7 +229,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
     return notify(tx, other, ref + " payment recorded.");
   }
   if (c.action === "review") {
-    only("patient");
     requireState(v.status === "completed");
     await tx.query("INSERT INTO reviews(appointment_id,rating,comment) VALUES($1,$2,$3)", [
       c.appointment,
@@ -332,7 +252,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       ]);
       return notify(tx, other, ref + " cancelled.");
     case "reschedule": {
-      only("patient");
       requireState(!v.started);
       const slot = await reserve(tx, c.slot, me, v.dependent_id, c.appointment);
       requireState(slot.doctor_id === v.doctor_id);
@@ -340,7 +259,6 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
       return notify(tx, other, ref + " rescheduled.");
     }
     case "finish":
-      only("doctor");
       requireState(v.started, "The visit has not started yet.");
       await tx.query(
         "INSERT INTO consultations(appointment_id,summary,follow_up) VALUES($1,$2,$3)",
@@ -356,12 +274,9 @@ async function execute(tx: Sql, actor: Actor, c: Command) {
   }
 }
 export async function applyCommand(actor: Actor, input: unknown) {
-  const parsed = command.safeParse(input);
-  if (!parsed.success) throw new ServiceError("Check the required fields and try again.", 400);
-  const c = parsed.data;
-  await (
-    await getDb()
-  ).transaction(async (tx) => {
+  const c = parseCommand(actor.role, input);
+  const db = await getDb();
+  await db.transaction(async (tx) => {
     await execute(tx, actor, c);
     await tx.query("INSERT INTO audit_events(actor_id,action,target) VALUES($1,$2,$3)", [
       actor.sub,
