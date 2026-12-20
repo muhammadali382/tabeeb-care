@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useEffect, useId, useRef } from "react";
 import { ShieldAlert } from "lucide-react";
 
 export function MedicalDisclaimerFooter() {
@@ -23,45 +23,48 @@ export function MedicalDisclaimerFooter() {
 }
 
 export function MedicalDisclaimerModal({ featureKey }: { featureKey: "meds" | "triage" }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const storageKey = `tc_ai_notice_v2_${featureKey}`;
 
   useEffect(() => {
-    const storageKey = `tc_ai_notice_v2_${featureKey}`;
-    const hasSeen = localStorage.getItem(storageKey);
-    if (!hasSeen) {
-      setIsOpen(true);
+    const notice = dialog.current;
+    if (!notice) return;
+    try {
+      if (localStorage.getItem(storageKey) === "true") return;
+    } catch {
+      // Show the notice on each visit if browser storage is disabled.
     }
-  }, [featureKey]);
+    notice.showModal();
+    return () => notice.close();
+  }, [storageKey]);
 
   const handleAcknowledge = () => {
-    const storageKey = `tc_ai_notice_v2_${featureKey}`;
-    localStorage.setItem(storageKey, "true");
-    setIsOpen(false);
+    try {
+      localStorage.setItem(storageKey, "true");
+    } catch {
+      // Acknowledgement is still valid for the current page.
+    }
+    dialog.current?.close();
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="medical-disclaimer-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      onCancel={(event) => event.preventDefault()}
+      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-xl bg-white p-0 text-slate-700 shadow-sm backdrop:bg-slate-700/40"
     >
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-lg max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="border border-slate-200 rounded-xl max-h-[90dvh] flex flex-col overflow-hidden">
         <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
-              <h3 id="medical-disclaimer-title" className="text-base font-bold text-slate-800">
+              <h3 id={titleId} className="text-base font-bold text-slate-800">
                 Medical Safety Disclaimer
               </h3>
-              <p>
-                Groq processes text, relevant health details and optional voice recordings for AI
-                features. Remove identifying details before sending.
-              </p>
               <p className="text-xs text-slate-500">Clinical Guidance &amp; Limitations</p>
             </div>
           </div>
@@ -94,6 +97,6 @@ export function MedicalDisclaimerModal({ featureKey }: { featureKey: "meds" | "t
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
