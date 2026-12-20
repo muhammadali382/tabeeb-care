@@ -10,6 +10,7 @@ for (const path of ["/", "/doctors", "/login", "/signup", "/privacy", "/terms", 
   assert.equal((await call(path)).status, 200, path);
 }
 assert.equal((await call("/api/care")).status, 401);
+assert.equal((await call("/api/care?view=booking")).status, 401);
 assert.equal((await call("/dashboard")).status, 307);
 const registration = await call("/api/auth/signup", {
   method: "POST",
@@ -31,6 +32,7 @@ for (const path of [
   "/dashboard",
   "/dashboard/visits",
   "/api/care",
+  "/api/care?view=booking",
   "/api/profile",
   "/api/meds",
   "/api/triage",
@@ -38,6 +40,8 @@ for (const path of [
   const result = await call(path, { headers });
   assert.equal(result.status, 200, path);
   if (path.startsWith("/api/")) assert.match(result.headers.get("cache-control") ?? "", /no-store/);
+  if (path === "/api/care?view=booking")
+    assert.deepEqual(await result.json(), { dependents: [], documents: [] });
 }
 assert.equal((await call("/api/auth/logout", { method: "POST", headers })).status, 200);
 assert.equal((await call("/api/care", { headers })).status, 401);

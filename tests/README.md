@@ -10,7 +10,7 @@ Run `npm test` with Node 22.13 or newer on the Node 22 line. Tests use Node's te
 | `session.test.ts` | Sign-up, profile update, reminders, logout and fresh sign-in through route handlers |
 | `stream.test.ts` | Fragmented metadata, Urdu text, local emergency replies and truncated headers |
 | `auth.test.ts` | Password verification, signed sessions and email syntax |
-| `care.test.ts` | Doctor review, availability, consent, document access, overlapping requests, visit sign-off, receipts, reviews, family visits, rescheduling and payment reconciliation |
+| `care.test.ts` | Doctor review, availability, patient-only booking choices, consent, document access, overlapping requests, visit sign-off, receipts, reviews, family visits, rescheduling and payment reconciliation |
 | `history.test.ts` | Guided export, chat persistence and emergency handling without AI |
 | `legacy.test.ts` | Read-only synthetic SQLite import, invalid credentials, rollback, profile and history conversion, and occupied targets |
 | `links.test.ts` | Mock delivery, single-use reset and password replacement |

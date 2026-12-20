@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { BadgeCheck, MapPin, CalendarDays } from "lucide-react";
 import type { Directory, Slot, Doctor } from "@/types/care";
 import { DoctorSearch } from "./Search";
-import { dateTime, request, useWorkspace, values } from "./client";
+import { dateTime, request, useBookingOptions, values } from "./client";
 import { useUser } from "@/features/auth/UserContext";
 import { useLanguage } from "@/components/layout/Language";
 
 function Booking({ slot, doctor }: { slot: Slot; doctor: Doctor }) {
   const router = useRouter();
-  const { data, error, send, busy } = useWorkspace();
+  const { data, error, send, busy, reload } = useBookingOptions();
   const [family, setFamily] = useState("");
   const { t } = useLanguage();
   return (
@@ -84,6 +84,14 @@ function Booking({ slot, doctor }: { slot: Slot; doctor: Doctor }) {
         doctor.
       </p>
       {error && <p role="alert">{error}</p>}
+      {!data &&
+        (error ? (
+          <button className="secondary" type="button" onClick={reload}>
+            Retry loading booking options
+          </button>
+        ) : (
+          <p role="status">Loading booking options…</p>
+        ))}
       <button disabled={!data || busy} className="primary">
         {t("Confirm appointment", "ملاقات کی تصدیق کریں", "Booking confirm karein")}
       </button>

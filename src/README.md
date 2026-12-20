@@ -28,6 +28,10 @@ sequenceDiagram
   participant A as Care API
   participant DB as PostgreSQL
   participant D as Doctor
+  P->>A: Select a time
+  A->>DB: Read this patient's booking options
+  DB-->>A: Family names and document titles with IDs
+  A-->>P: Show optional sharing choices
   P->>A: Book a slot and select records
   A->>DB: Lock patient and slot
   alt Slot unavailable or overlapping
@@ -54,6 +58,7 @@ sequenceDiagram
 | `/api/auth/me`, `/api/auth/logout` | GET, POST respectively | Resolve account or revoke session |
 | `/api/auth/link` | POST | Send or redeem an email verification or password reset link |
 | `/api/care` | GET, POST | Return a role-scoped workspace or execute one validated command |
+| `/api/care?view=booking` | GET | Patient only. Return IDs, family member names and document titles for the booking form |
 | `/api/documents` | GET, POST | Download by authorized ID or upload a patient record |
 | `/api/payments` | POST | Start checkout as a patient or receive a separately authenticated payment event |
 | `/api/visit-draft` | POST | Assigned doctor with an active booking and explicit patient consent |
@@ -88,7 +93,7 @@ Send JSON to `POST /api/care` using the session cookie. Identifiers come from th
 
 A missing or revoked session returns `401`. An incompatible role returns `403`. Downloads deliberately return `404` when a document is unavailable to that user. A stale slot or closed visit can return `409`. Reload availability before asking the patient to choose another time.
 
-The UI reloads the workspace after a successful command. Visit messages refresh every 15 seconds while the page is visible. The read model currently loads full visit histories. Add pagination and separate message queries before scaling.
+The booking form requests only the patient's choices. On success it opens the visits page, which loads the workspace. Dashboard commands refresh the current workspace. The visits page polls every 15 seconds while visible and skips a poll if a read or save is in progress. Dashboard reads still load full visit histories. Add pagination and separate message queries before scaling.
 
 ## AI boundaries
 

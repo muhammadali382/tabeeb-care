@@ -1,6 +1,7 @@
 "use client";
 import { useState, useCallback, useEffect, useRef } from "react";
-import type { Workspace } from "@/types/care";
+import { usePathname } from "next/navigation";
+import type { BookingOptions, Workspace } from "@/types/care";
 
 export function dateTime(value: string) {
   return (
@@ -26,32 +27,46 @@ export async function request<T>(url: string, options?: RequestInit): Promise<T>
   if (!res.ok) throw Error(data.error || "Please try again.");
   return data;
 }
-export function useWorkspace() {
-  const [data, setData] = useState<Workspace | null>(null);
+type CareViews = { workspace: Workspace; booking: BookingOptions };
+
+function useCareData<V extends keyof CareViews>(view: V) {
+  const pathname = usePathname();
+  const poll = view === "workspace" && pathname === "/dashboard/visits";
+  const url = view === "booking" ? "/api/care?view=booking" : "/api/care";
+  const [data, setData] = useState<CareViews[V] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
-  const version = useRef(0);
+  const pending = useRef<AbortController | null>(null);
   const reload = useCallback(async () => {
-    const n = ++version.current;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    const { signal } = controller;
     try {
-      const result = await request<Workspace>("/api/care");
-      if (n === version.current) {
+      const result = await request<CareViews[V]>(url, { signal });
+      if (!signal.aborted) {
         setData(result);
         setError("");
       }
     } catch {
-      if (n === version.current) setError("Unable to load your information. Please refresh.");
+      if (!signal.aborted) setError("Unable to load your information. Please refresh.");
+    } finally {
+      if (pending.current === controller) pending.current = null;
     }
-  }, []);
+  }, [url]);
   useEffect(() => {
     void reload();
-    if (location.pathname !== "/dashboard/visits") return;
-    const timer = setInterval(() => {
-      if (!document.hidden && !saving.current) void reload();
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [reload]);
+    const timer = poll
+      ? setInterval(() => {
+          if (!document.hidden && !saving.current && !pending.current) void reload();
+        }, 15000)
+      : undefined;
+    return () => {
+      clearInterval(timer);
+      pending.current?.abort();
+    };
+  }, [reload, poll]);
   const send: Send = async (input) => {
     if (saving.current) return false;
     saving.current = true;
@@ -66,7 +81,7 @@ export function useWorkspace() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(input),
         });
-      await reload();
+      if (view === "workspace") await reload();
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Please retry.");
@@ -77,4 +92,12 @@ export function useWorkspace() {
     }
   };
   return { data, error, busy, reload, send };
+}
+
+export function useWorkspace() {
+  return useCareData("workspace");
+}
+
+export function useBookingOptions() {
+  return useCareData("booking");
 }
