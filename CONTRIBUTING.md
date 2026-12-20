@@ -5,11 +5,14 @@ Start on `dev`. Keep each commit focused on a behavior or a small refactor. Prop
 ## Setup
 
 ```bash
+git fetch origin
 git switch dev
-git pull --ff-only
+git pull --ff-only origin dev
 npm ci --ignore-scripts
 npm run dev
 ```
+
+For a fork, add the upstream project as a remote and keep your fork’s `dev` in sync before starting. Work in short commits on `dev`. Push the reviewed changes to your fork and open a pull request against the project’s `dev`. Maintainers promote a tested `dev` revision to `main`.
 
 Use fictional records. Local setup and the three-account walkthrough are in [README.md](README.md). Read [the architecture](src/README.md) before changing access rules and [the database guide](migrations/README.md) before editing the schema.
 
@@ -25,9 +28,13 @@ Use fictional records. Local setup and the three-account walkthrough are in [REA
 
 ## Verification
 
-Run `npm run verify` before opening a pull request. The default database tests run in memory. To run the main visit scenario on PostgreSQL, set `TEST_DATABASE_URL` to a dedicated empty test database. That test inserts synthetic records. CI starts a disposable PostgreSQL service.
+Run `npm run format` and review the diff. Then run `npm run verify` and `git diff --check` before opening a pull request. The default database tests run in memory. To run the main visit scenario on PostgreSQL, set `TEST_DATABASE_URL` to a dedicated empty test database. That test inserts synthetic records. CI starts a disposable PostgreSQL service.
 
-For an HTTP check, build and start the app against an isolated PostgreSQL database with a test session secret. Run `npm run smoke` in a second terminal. This creates a user on localhost port 3000.
+Run `bash scripts/check-container.sh` to test the production images and migrations. See [the test guide](tests/README.md) for the database and HTTP fixtures. Include the commands you ran and any skipped checks in the [pull request](.github/PULL_REQUEST_TEMPLATE.md).
+
+### Dependency changes
+
+Use exact direct versions. Commit the manifest and lockfile together. Check `npm outdated` and `npm audit`, review release notes for breaking changes and verify with a clean install. Keep Node’s major version aligned across `.nvmrc`, the container images and `@types/node`. See [repository automation](.github/README.md) for update and release jobs.
 
 ### Manual acceptance checklist
 

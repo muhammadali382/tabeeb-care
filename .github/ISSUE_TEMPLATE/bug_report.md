@@ -17,9 +17,10 @@ labels: bug
 <!-- What should have happened instead. -->
 
 ## Environment
+- Role (patient, doctor, administrator or visitor) and route
 - Branch: (`dev` / `main`)
 - Browser & OS:
-- Language mode: (`English` / `اردو`)
+- Language mode: (`English` / `اردو` / `Roman Urdu`)
 
 ## Additional Context
 <!-- Screenshots or terminal logs (never include API keys or personal health data). -->

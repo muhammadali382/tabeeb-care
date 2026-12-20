@@ -5,6 +5,7 @@ Describe the affected patient, doctor or administrator journey. Link the issue i
 ## Evidence
 
 - [ ] Ran `npm run verify` and described any skipped checks
+- [ ] Ran `bash scripts/check-container.sh` or recorded why it was skipped
 - [ ] Covered allowed and denied access with synthetic records
 - [ ] Documented schema changes, migration and rollback if needed
 - [ ] Checked desktop, mobile, keyboard and RTL layouts for UI changes

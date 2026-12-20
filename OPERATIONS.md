@@ -11,6 +11,7 @@ The web app reads Next.js environment settings. The CLI also loads `.env.local` 
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Temporary values only for `npm run admin:create`. Existing accounts cannot be promoted by this command. |
 | `TEST_DATABASE_URL` | Disposable test database for the visit lifecycle test. Never use a live database. |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Optional text and transcription provider. The default text model is `openai/gpt-oss-20b`. |
+| `APP_PORT` | Host port for Compose. Defaults to 3000 on loopback. |
 | `APP_ORIGIN` | Public HTTPS application origin used in verification and reset links. |
 | `MAIL_WEBHOOK_URL`, `MAIL_WEBHOOK_SECRET` | HTTPS email delivery endpoint and bearer credential. |
 | `VIDEO_ROOM_BASE` | Optional external HTTPS base URL. An opaque UUID per appointment is appended. The provider must implement access controls. |
@@ -54,24 +55,25 @@ The runtime image contains Poppler for PDF text. Image preprocessing falls back 
 
 ```mermaid
 flowchart TD
-  A[Pull request or push] --> B[Install locked dependencies]
-  B --> C[Lint and type-check]
-  C --> D[Unit and PostgreSQL tests]
-  D --> E[Build and HTTP smoke test]
-  E --> F{Main push and publishing enabled}
-  F -->|No| G[Checks complete]
-  F -->|Yes| H[Push SHA-tagged image to GHCR]
-  H --> I{Deployment enabled}
-  I -->|Yes| J[Production environment gate]
-  J --> K[Request rollout by webhook]
-  I -->|No| L[Image available]
+  A["Pull request, push or manual run"] --> B["Check code and test on PostgreSQL"]
+  B --> C["Build the Next.js app"]
+  C --> D["Build web and migration images"]
+  D --> E["Migrate a disposable database and run HTTP checks"]
+  E --> F{"Main push with publishing enabled?"}
+  F -->|No| G["Checks complete"]
+  F -->|Yes| H["Publish tested images to GHCR"]
+  H --> I{"Deployment enabled?"}
+  I -->|No| J["Images available"]
+  I -->|Yes| K["Production approval rules"]
+  K --> L["Send both digests to the rollout controller"]
 ```
 
-1. Protect `main` and require the verification job. Review the [workflow](.github/workflows/ci.yml) before enabling releases.
-2. Set the repository variable `PUBLISH_IMAGE=true` to publish an image on successful pushes to `main`. The image tag is the commit SHA.
-3. Configure a deployment controller that accepts an HTTPS POST with a JSON `image` value and bearer authentication. Set `DEPLOY_WEBHOOK` and `DEPLOY_TOKEN` as secrets on the `production` GitHub environment. Add required reviewers as appropriate.
-4. The controller must run `npm run db:migrate` from the matching checkout with development dependencies or the Docker `migration` target before routing traffic. It must check readiness and report deployment status. The webhook job reports only that the request was accepted.
-5. Enable `ENABLE_DEPLOY=true` to send rollout requests. Keep any separate automatic hosting integration disabled if it would bypass the chosen release gates.
+1. Protect `main` and require **Check, test and build** on pull requests. Keep production credentials out of tests. Review the [workflow](.github/workflows/ci.yml) and the [test script](scripts/check-container.sh).
+2. Set the repository variable `PUBLISH_IMAGE=true` to enable publication from a successful push to `main`. The runtime tag is the commit SHA. The migration tag is `migrate-<SHA>`. The deployment request identifies both by digest.
+3. Set up the `production` GitHub environment with access limited to the release branch and appropriate reviewers. Store `DEPLOY_WEBHOOK` and `DEPLOY_TOKEN` there as secrets. Check that the controller can pull private GHCR images.
+4. Configure the controller to accept an HTTPS POST with bearer authentication. The JSON fields are `image` and `migration` (full GHCR references ending in `@sha256:<digest>`) and `revision` (Git commit). Reject unexpected repositories, stale revisions and untrusted requests. Deduplicate by revision.
+5. Before routing traffic, the controller must back up the database, run the migration image once with `DATABASE_URL`, start the runtime with its application credentials and confirm readiness. A failed migration must leave the old instance serving. Check the public directory and a synthetic sign-in against the new instance.
+6. Set `ENABLE_DEPLOY=true` after verifying the controller in staging. A successful webhook job indicates a 2xx response. Confirm rollout health in the controller. Disable parallel hosting integrations that would bypass these gates.
 
 ## Backups and rollback
 

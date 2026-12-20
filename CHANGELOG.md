@@ -8,10 +8,11 @@
 - Added revocable sessions, optional verification and recovery links, video room links and a hosted checkout adapter.
 - Corrected duplicate chat history, incomplete guided exports and stale report attachments. Removed inferred AI schedules from medicine explanations.
 - Updated the frontend toolchain, added integration tests and introduced gated container delivery.
+- Centralized session checks and command permissions. Split bookings, practice approval and completed visits into typed services.
+- Prevented fragmented metadata from appearing in chat and unified profile editing, validation and lab report types.
+- Added formatting checks, dependency audits and container smoke tests with digest-based delivery.
 
-All notable changes to **TabeebCare (طبیب کیئر)** are documented in this file.
-
-## [Unreleased — `dev`]
+## Earlier development milestones
 
 ### Product Upgrade & Responsive Architecture (320px–2560px)
 - **English-Only Product UI**: Removed Urdu/RTL UI toggles and `src/lib/i18n/translations.ts`, streamlining all pages, prompts, SBAR handover cards, and OCR summaries into clear, patient-friendly English.
