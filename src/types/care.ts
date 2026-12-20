@@ -59,6 +59,10 @@ export interface Directory {
   doctors: Doctor[];
   slots: Slot[];
 }
+export interface BookingOptions {
+  dependents: { id: number; name: string }[];
+  documents: Pick<DocumentInfo, "id" | "title">[];
+}
 export interface Workspace extends Directory {
   visits: Visit[];
   notifications: { id: number; body: string; created_at: string; seen: boolean }[];

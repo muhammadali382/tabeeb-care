@@ -1,7 +1,16 @@
-import { checkoutConfigured } from "./checkout";
 import "server-only";
 import { getDb } from "../db/client";
-import type { Actor, Directory, Doctor, Slot, Visit, Workspace } from "@/types/care";
+import { checkoutConfigured } from "./checkout";
+import { ServiceError } from "./errors";
+import type {
+  Actor,
+  BookingOptions,
+  Directory,
+  Doctor,
+  Slot,
+  Visit,
+  Workspace,
+} from "@/types/care";
 
 export async function directory(actor?: Actor): Promise<Directory> {
   const db = await getDb();
@@ -32,6 +41,20 @@ export async function directory(actor?: Actor): Promise<Directory> {
     params,
   );
   return { doctors, slots };
+}
+
+export async function bookingOptions(actor: Actor): Promise<BookingOptions> {
+  if (actor.role !== "patient") throw new ServiceError("Access denied.", 403);
+  const db = await getDb();
+  const { rows: dependents } = await db.query<BookingOptions["dependents"][number]>(
+    "SELECT id,name FROM dependents WHERE owner_id=$1 ORDER BY name,id",
+    [actor.sub],
+  );
+  const { rows: documents } = await db.query<BookingOptions["documents"][number]>(
+    "SELECT id,title FROM documents WHERE owner_id=$1 ORDER BY id DESC",
+    [actor.sub],
+  );
+  return { dependents, documents };
 }
 
 export async function workspace(actor: Actor): Promise<Workspace> {

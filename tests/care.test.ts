@@ -14,6 +14,7 @@ import {
 import { directory, workspace } from "../src/server/services/directory";
 import { applyCommand } from "../src/server/services/commands";
 import { GET, POST } from "../src/app/api/documents/route";
+import { GET as getCare } from "../src/app/api/care/route";
 import type { Actor } from "../src/types/care";
 import type { User } from "../src/types";
 
@@ -148,6 +149,26 @@ test("patient, doctor and admin share only authorized visit data", async (t) => 
     consent: true,
   });
   const dependent = (await workspace(p)).dependents[0].id;
+  await t.test("booking choices only expose the patient's own labels and IDs", async () => {
+    const choices = async (user?: User, query = "view=booking") =>
+      getCare(
+        new NextRequest("http://localhost/api/care?" + query, {
+          headers: user && (await session(user)).headers,
+        }),
+      );
+    const response = await choices(patient);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await response.json(), {
+      dependents: [{ id: dependent, name: "Demo" }],
+      documents: [{ id: document, title: "Sample" }],
+    });
+    assert.deepEqual(await (await choices(stranger)).json(), { dependents: [], documents: [] });
+    assert.equal((await choices(doctor)).status, 403);
+    assert.equal((await choices()).status, 401);
+    assert.equal((await choices(patient, "view=unknown")).status, 400);
+    assert.equal((await choices(patient, "view=booking&view=unknown")).status, 400);
+  });
   await applyCommand(p, { action: "remind", label: "Demo", time: "09:30" });
   assert.equal((await workspace(p)).reminders.length, 1);
   await applyCommand(d, schedule);

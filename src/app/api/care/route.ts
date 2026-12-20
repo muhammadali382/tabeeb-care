@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { workspace } from "@/server/services/directory";
+import { bookingOptions, workspace } from "@/server/services/directory";
 import { applyCommand } from "@/server/services/commands";
 import { requireSession } from "@/server/security/access";
 import { handleApiError, NO_STORE_HEADERS, ServiceError } from "@/server/services/errors";
@@ -16,7 +16,11 @@ async function handle(req: NextRequest) {
       await applyCommand(session, await req.json());
       return NextResponse.json({ success: true }, { headers: NO_STORE_HEADERS });
     }
-    return NextResponse.json(await workspace(session), { headers: NO_STORE_HEADERS });
+    const views = req.nextUrl.searchParams.getAll("view");
+    if (views.length > 1 || (views.length === 1 && views[0] !== "booking"))
+      throw new ServiceError("Unknown care view.");
+    const data = views.length ? await bookingOptions(session) : await workspace(session);
+    return NextResponse.json(data, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return handleApiError(error, "Care");
   }
