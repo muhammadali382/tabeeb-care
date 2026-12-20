@@ -5,6 +5,7 @@ import { useLanguage } from "@/components/layout/Language";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/features/auth/UserContext";
+import { readTriageStream } from "@/features/triage/read-stream";
 import { ChatBubble } from "@/features/triage/ChatBubble";
 import { EmergencyBanner } from "@/features/triage/EmergencyBanner";
 import { CrisisGuardrailBanner } from "@/features/triage/CrisisGuardrailBanner";
@@ -115,7 +116,7 @@ export default function TriagePage() {
 
   const handleSendMessage = async (textToSend?: string) => {
     const text = textToSend || inputMessage;
-    if (!text.trim() || isStreaming) return;
+    if (!text.trim() || isStreaming || isGeneratingReport) return;
 
     if (currentTriageLevel === "emergency") return;
     const guardrailCheck = checkSafetyGuardrails(text);
@@ -129,6 +130,8 @@ export default function TriagePage() {
     const newMessages: TriageMessage[] = [...messages, { role: "user", content: text.trim() }];
     setMessages(newMessages);
     setInputMessage("");
+    setRetrievalMeta(null);
+    setReportNotice(null);
     setIsStreaming(true);
 
     let assistantResponse = "";
@@ -157,56 +160,22 @@ export default function TriagePage() {
         throw new Error("No response body received");
       }
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let rawBuffer = "";
-      let metaCaptured = false;
-
-      let done = false;
-      while (!done) {
-        const { value, done: doneReading } = await reader.read();
-        done = doneReading;
-        if (value) {
-          const chunk = decoder.decode(value, { stream: true });
-          rawBuffer += chunk;
-
-          if (!metaCaptured) {
-            const metaMatch = rawBuffer.match(/^data:\s*({[\s\S]*?})\n\n/);
-            if (metaMatch) {
-              try {
-                const parsed = JSON.parse(metaMatch[1]);
-                if (parsed.type === "meta") {
-                  setRetrievalMeta(parsed);
-                  metaCaptured = true;
-                  rawBuffer = rawBuffer.slice(metaMatch[0].length);
-                }
-              } catch (e) {
-                console.warn("Failed to parse retrieval meta event:", e);
-              }
-            }
-          }
-
-          assistantResponse = rawBuffer;
-
-          const match = assistantResponse.match(/TRIAGE_LEVEL:\s*(\w+)/i);
-          if (match) {
-            const lvl = match[1].toLowerCase();
-            if (["emergency", "urgent", "routine", "home"].includes(lvl))
-              setCurrentTriageLevel((prior) => (prior === "emergency" ? prior : lvl));
-          }
-
-          if (
-            assistantResponse.toLowerCase().includes("umang") ||
-            assistantResponse.includes("0317")
-          ) {
-            setIsMentalHealth(true);
-          }
-
-          if (assistantResponse.trim()) {
-            setMessages([...newMessages, { role: "assistant", content: assistantResponse }]);
-          }
+      assistantResponse = await readTriageStream(res.body, setRetrievalMeta, (reply) => {
+        const match = reply.match(/TRIAGE_LEVEL:\s*(\w+)/i);
+        if (match) {
+          const lvl = match[1].toLowerCase();
+          if (["emergency", "urgent", "routine", "home"].includes(lvl))
+            setCurrentTriageLevel((prior) => (prior === "emergency" ? prior : lvl));
         }
-      }
+
+        if (reply.toLowerCase().includes("umang") || reply.includes("0317")) {
+          setIsMentalHealth(true);
+        }
+
+        if (reply.trim()) {
+          setMessages([...newMessages, { role: "assistant", content: reply }]);
+        }
+      });
     } catch {
       hadError = true;
       setMessages((prev) => [
@@ -251,7 +220,6 @@ export default function TriagePage() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          userId: user?.id,
           intakeAnswers,
           labReportSummary: attachedLabSummary,
         }),
@@ -300,7 +268,6 @@ export default function TriagePage() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          userId: user?.id,
           messages,
           labReportSummary: attachedLabSummary,
         }),
@@ -430,7 +397,7 @@ export default function TriagePage() {
                 variant="outline"
                 size="sm"
                 onClick={() => void handleChatReportClick()}
-                disabled={isGeneratingReport}
+                disabled={isGeneratingReport || isStreaming}
                 className="gap-1.5 text-xs font-semibold shadow-2xs min-h-[40px]"
               >
                 {isGeneratingReport ? (
@@ -724,6 +691,7 @@ export default function TriagePage() {
         isOpen={isReportScannerOpen}
         onClose={() => setIsReportScannerOpen(false)}
         onAttachToReport={(summaryText) => {
+          setStructuredReport(null);
           setAttachedLabSummary(summaryText);
         }}
       />
