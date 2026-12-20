@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.ref }}
-  cancel-in-progress: true
+  group: verify-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
@@ -32,31 +32,23 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       NEXT_TELEMETRY_DISABLED: 1
-      TEST_DATABASE_URL: postgresql://care:test@localhost:5432/care_test
+      TEST_DATABASE_URL: postgresql://care:test@127.0.0.1:5432/care_test
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
-      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --no-audit
       - run: npm run verify
-      - name: Start production build and exercise HTTP routes
-        env:
-          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
-        run: |
-          export SESSION_SECRET="$(openssl rand -hex 32)"
-          npm run db:migrate
-          npm start > "$RUNNER_TEMP/app.log" 2>&1 &
-          server=$!
-          trap 'kill "$server" || true' EXIT
-          curl --retry 12 --retry-connrefused --retry-delay 2 --fail http://localhost:3000/ -o /dev/null
-          npm run smoke
+      - name: Exercise the web and migration images
+        if: github.event_name != 'push' || github.ref != 'refs/heads/main' || vars.PUBLISH_IMAGE != 'true'
+        run: bash scripts/check-container.sh
 
   image:
-    name: Publish tested image
+    name: Test and publish release images
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLISH_IMAGE == 'true'
     needs: verify
     permissions:
@@ -66,35 +58,60 @@ jobs:
     timeout-minutes: 25
     outputs:
       image: ${{ steps.publish.outputs.image }}
+      migration: ${{ steps.publish.outputs.migration }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: tested
+        run: bash scripts/check-container.sh
       - id: publish
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_IMAGE: ${{ steps.tested.outputs.app }}
+          MIGRATION_IMAGE: ${{ steps.tested.outputs.migrate }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          set -euo pipefail
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build --pull -t "$image" .
-          docker push "$image"
-          echo "image=$image" >> "$GITHUB_OUTPUT"
+          trap 'docker logout ghcr.io' EXIT
+          publish_image() {
+            local name="$1" source="$2" tag="$3" digest
+            docker tag "$source" "$repository:$tag"
+            docker push "$repository:$tag"
+            digest=$(docker image inspect --format '{{json .RepoDigests}}' "$repository:$tag" |
+              jq -er --arg prefix "$repository@sha256:" '[.[] | select(startswith($prefix))][0]')
+            echo "$name=$digest" >> "$GITHUB_OUTPUT"
+          }
+          publish_image migration "$MIGRATION_IMAGE" "migrate-$GITHUB_SHA"
+          publish_image image "$APP_IMAGE" "$GITHUB_SHA"
 
   deploy:
     name: Request production rollout
     if: vars.ENABLE_DEPLOY == 'true'
     needs: image
+    permissions: {}
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Send exact image reference to deployment controller
+      - name: Request migration and rollout by digest
         env:
           IMAGE: ${{ needs.image.outputs.image }}
+          MIGRATION: ${{ needs.image.outputs.migration }}
           ENDPOINT: ${{ secrets.DEPLOY_WEBHOOK }}
           TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
-          test -n "$TOKEN"
-          curl --fail --silent --show-error --proto '=https' --max-time 60 \
+          set -euo pipefail
+          test -n "$TOKEN" && test -n "$ENDPOINT" || exit 1
+          [[ "$IMAGE" =~ @sha256:[0-9a-f]{64}$ && "$MIGRATION" =~ @sha256:[0-9a-f]{64}$ ]]
+          payload=$(jq -nc --arg image "$IMAGE" --arg migration "$MIGRATION" --arg revision "$GITHUB_SHA" \
+            '{image:$image,migration:$migration,revision:$revision}')
+          status=$(curl --fail --silent --show-error --proto '=https' --max-time 60 \
             -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-            --data "$(jq -nc --arg image "$IMAGE" '{image:$image}')" "$ENDPOINT" --output /dev/null
+            --data "$payload" --output /dev/null --write-out '%{http_code}' "$ENDPOINT")
+          [[ "$status" == 2?? ]]
