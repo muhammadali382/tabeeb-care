@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "../client";
-import { parseJsonArray } from "@/server/security/auth";
+import { parseJsonArray } from "@/server/profile";
 import type { User, HealthProfile } from "@/types";
 
 interface Row extends User, HealthProfile {

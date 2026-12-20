@@ -1,11 +1,12 @@
 import "server-only";
+import { normalizeProfile, type ProfileInput } from "../profile";
 import { getDb } from "../db/client";
 import {
   findUserAuthByEmail,
   findUserWithProfileById,
 } from "@/server/db/repositories/users.repository";
 import { upsertHealthProfile } from "@/server/db/repositories/profiles.repository";
-import { hashPassword, isValidEmail, parseJsonArray, verifyPassword } from "@/server/security/auth";
+import { hashPassword, isValidEmail, verifyPassword } from "@/server/security/auth";
 import { ServiceError } from "./errors";
 import type { HealthProfile, User } from "@/types";
 
@@ -40,17 +41,14 @@ export async function loginUser(
   };
 }
 
-export async function signupUser(input: {
-  role?: unknown;
-  name?: unknown;
-  email?: unknown;
-  password?: unknown;
-  age?: unknown;
-  gender?: unknown;
-  conditions?: unknown;
-  allergies?: unknown;
-  current_medications?: unknown;
-}): Promise<{ user: User; profile: HealthProfile }> {
+export async function signupUser(
+  input: ProfileInput & {
+    role?: unknown;
+    name?: unknown;
+    email?: unknown;
+    password?: unknown;
+  },
+): Promise<{ user: User; profile: HealthProfile }> {
   const cleanName = typeof input.name === "string" ? input.name.trim() : "";
   const cleanEmail = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
   const rawPassword = typeof input.password === "string" ? input.password : "";
@@ -67,32 +65,8 @@ export async function signupUser(input: {
     throw new ServiceError("Password must be between 10 and 128 characters long.", 400);
   }
 
-  let parsedAge: number | null = null;
-  if (input.age !== undefined && input.age !== null && String(input.age).trim() !== "") {
-    const numAge = Number(input.age);
-    if (!Number.isInteger(numAge) || numAge < 1 || numAge > 120) {
-      throw new ServiceError("Age must be a whole number between 1 and 120.", 400);
-    }
-    parsedAge = numAge;
-  }
-
-  const cleanGender =
-    typeof input.gender === "string" && ["Male", "Female", "Other"].includes(input.gender)
-      ? input.gender
-      : null;
-
-  const conditionsList = parseJsonArray(input.conditions);
-  const allergiesList = parseJsonArray(input.allergies);
-  const medicationsList = parseJsonArray(input.current_medications);
-
+  const profile = normalizeProfile(input);
   const passwordHash = hashPassword(rawPassword);
-  const profile: HealthProfile = {
-    age: parsedAge,
-    gender: cleanGender,
-    conditions: conditionsList,
-    allergies: allergiesList,
-    current_medications: medicationsList,
-  };
 
   const user = await (
     await getDb()

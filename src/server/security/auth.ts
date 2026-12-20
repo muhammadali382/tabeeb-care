@@ -206,33 +206,6 @@ export function clearSessionCookie(res: NextResponse): void {
   });
 }
 
-export function parseJsonArray(val: unknown, maxItems = 50, maxItemLength = 100): string[] {
-  let rawItems: string[] = [];
-
-  if (Array.isArray(val)) {
-    rawItems = val.map((item) => String(item).trim()).filter(Boolean);
-  } else if (typeof val === "string") {
-    const trimmed = val.trim();
-    if (trimmed) {
-      try {
-        const parsed = JSON.parse(trimmed);
-        if (Array.isArray(parsed)) {
-          rawItems = parsed.map((item) => String(item).trim()).filter(Boolean);
-        } else {
-          rawItems = [trimmed];
-        }
-      } catch {
-        rawItems = trimmed
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean);
-      }
-    }
-  }
-
-  return rawItems.slice(0, maxItems).map((item) => item.slice(0, maxItemLength));
-}
-
 export function isValidEmail(email: string): boolean {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }

@@ -4,7 +4,7 @@ import "server-only";
 import groq, { GROQ_MODEL } from "@/server/ai/groq";
 import { buildSystemPrompt, PatientProfileContext } from "@/server/ai/context-builder";
 import { retrieveDetailedContext } from "@/lib/rag/retriever";
-import { parseJsonArray } from "@/server/security/auth";
+import { parseJsonArray } from "@/server/profile";
 import { findUserWithProfileById } from "@/server/db/repositories/users.repository";
 import {
   createTriageSession,

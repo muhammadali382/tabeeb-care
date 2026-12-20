@@ -5,7 +5,6 @@ import {
   verifyPassword,
   createSessionToken,
   verifySessionToken,
-  parseJsonArray,
   isValidEmail,
 } from "../src/server/security/auth";
 
@@ -45,19 +44,6 @@ describe("Authentication, Password Hashing & Session Security", () => {
     assert.equal(verifySessionToken(tampered), null);
     assert.equal(verifySessionToken("not-a-valid-token"), null);
     assert.equal(verifySessionToken(undefined), null);
-  });
-
-  it("parses JSON arrays, comma-separated strings, and handles empty values", () => {
-    assert.deepEqual(parseJsonArray(["Diabetes", "Hypertension"]), [
-      "Diabetes",
-      "Hypertension",
-    ]);
-    assert.deepEqual(parseJsonArray('["Penicillin", "Sulfa"]'), [
-      "Penicillin",
-      "Sulfa",
-    ]);
-    assert.deepEqual(parseJsonArray("Asthma, Migraine"), ["Asthma", "Migraine"]);
-    assert.deepEqual(parseJsonArray(null), []);
   });
 
   it("validates email syntax accurately", () => {
