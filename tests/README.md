@@ -16,7 +16,7 @@ Run `npm test` with Node 22.13 or newer on the Node 22 line. Tests use Node's te
 | `legacy.test.ts` | Read-only synthetic SQLite import, invalid credentials, rollback, profile and history conversion, and occupied targets |
 | `links.test.ts` | Mock delivery, single-use reset and password replacement |
 | `guardrails.test.ts` | Selected English, Urdu and Roman Urdu emergency phrases |
-| `rate_limit.test.ts` | Process-local request limits |
+| `rate_limit.test.ts` | Process-local request limits, retry timing and independent expiry under load |
 | `retriever.test.ts` | Keyword retrieval, empty context and safety rule placement |
 
 ## Running the checks

@@ -23,4 +23,23 @@ describe("In-Memory Sliding Window Rate Limiter", () => {
     assert.equal(checkRateLimit(keyA, 1, 60_000).allowed, false);
     assert.equal(checkRateLimit(keyB, 1, 60_000).allowed, true);
   });
+
+  it("preserves longer windows when expiring short-lived entries under load", (t) => {
+    let now = Date.now();
+    t.mock.method(Date, "now", () => now);
+    const hour = 3_600_000;
+    const minute = 60_000;
+    checkRateLimit("upload:patient", 1, hour);
+    for (let i = 0; i < 2_001; i++) checkRateLimit("care:" + i, 1, minute);
+
+    now += minute;
+    assert.equal(checkRateLimit("care:0", 1, minute).allowed, true);
+    assert.deepEqual(checkRateLimit("upload:patient", 1, hour), {
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 3540,
+    });
+    now += hour - minute;
+    assert.equal(checkRateLimit("upload:patient", 1, hour).allowed, true);
+  });
 });
