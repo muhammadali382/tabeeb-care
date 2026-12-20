@@ -10,10 +10,6 @@
 
 TabeebCare is a web application for patients, families and healthcare practices in Pakistan. A patient can compare appointment times and fees in PKR, book for a family member, choose which documents to share and come back for the doctor's signed summary. Optional AI tools help patients prepare questions and understand printed prescriptions and lab results.
 
-**Student Week 2026 · AI Hackathon & Startup Pitch**
-
-Minhaj University Lahore · Seekers Tech & Computing Society (STCS) · United Nations SDG 3
-
 > [!IMPORTANT]
 > **Development release 2.0.0. Use fictional records.** The project needs clinical, privacy and operational review before real patient use. AI explanations can be inaccurate. A doctor reviews and signs the consultation record.
 
@@ -302,6 +298,6 @@ The default branch is [main](https://github.com/muhammadali382/tabeeb-care/tree/
 
 Start with the [contribution guide](CONTRIBUTING.md). Include a focused change, synthetic test records and evidence for both allowed and denied access. Report confidential issues using [SECURITY.md](SECURITY.md).
 
-The project began at Minhaj University Lahore with the Seekers Tech & Computing Society. Thanks to the maintainers of Next.js, PostgreSQL, PGlite, Tesseract.js and the other open-source projects used here.
+Thanks to the maintainers of Next.js, PostgreSQL, PGlite, Tesseract.js and the other open-source projects used here.
 
 Copyright © 2026 Muhammad Ali. Released under the [MIT License](LICENSE).

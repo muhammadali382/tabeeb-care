@@ -38,7 +38,7 @@
 - **Hardened Authentication**: Added salted `scrypt` password hashing, HMAC-SHA256 `HttpOnly` session cookies (`src/lib/auth.ts`), `/api/auth/me`, and `/api/auth/logout`.
 - **Rate Limiting & Security Headers**: Added `src/lib/rate_limit.ts`, HTTP security headers in `next.config.mjs`, and consultation/medication history GET APIs.
 
-## [1.0.0] — Hackathon Release (`main`)
+## [1.0.0] — Initial Release (`main`)
 - Medicine Demystifier (`/meds`) with 24-hour visual schedules, Urdu explanations, food instructions, and drug allergy conflict alerts.
 - Multilingual Symptom Triage (`/triage`) with Groq SSE streaming, 15 WHO-inspired clinical RAG protocols, and "Why this level?" explainability modal.
 - Pre-inference multilingual self-harm/crisis guardrails, Emergency Banner (`1122`, Google Maps Hospital/Psychiatrist, Umang `0317-4288665`).
