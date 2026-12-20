@@ -5,3 +5,10 @@ public
 node_modules
 package-lock.json
 next-env.d.ts
+.agents
+.aws
+.codex
+coverage
+playwright-report
+test-results
+*.md
