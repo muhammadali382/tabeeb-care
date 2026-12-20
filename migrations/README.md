@@ -12,6 +12,7 @@ erDiagram
   USERS ||--o{ DEPENDENTS : manages
   DOCTORS ||--o{ SLOTS : offers
   USERS ||--o{ APPOINTMENTS : books
+  DEPENDENTS o|--o{ APPOINTMENTS : attends
   SLOTS ||--o{ APPOINTMENTS : reserves
   APPOINTMENTS ||--o{ MESSAGES : contains
   APPOINTMENTS ||--o| CONSULTATIONS : completes
@@ -34,6 +35,20 @@ erDiagram
 ```
 
 A partial unique index allows one non-cancelled appointment per slot. Cancelled history stays intact. A dependent must belong to the booking account. The adult health profile is excluded from dependent bookings. An optional profile snapshot remains with a completed record. Document downloads by doctors require an active appointment and a selected attachment.
+
+## Visit lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> Booked: Reserve an open slot
+  Booked --> Booked: Change time with the same doctor
+  Booked --> Cancelled: Participant cancels
+  Booked --> Completed: Doctor signs after start
+  Cancelled --> [*]
+  Completed --> [*]
+```
+
+A cancellation frees the slot and clears the shared profile. Completion preserves the snapshot and signed notes. Either transition closes the conversation for new messages. A receipt or review references the completed visit and leaves its status unchanged.
 
 ## Adding a migration
 

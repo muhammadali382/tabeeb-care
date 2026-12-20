@@ -4,7 +4,7 @@ TabeebCare connects patients in Pakistan with a practice before, during and afte
 
 **Development release. Use fictional data.** Clinical content, provider agreements, retention, disaster recovery and operational controls need review before real patient use. No doctors, ratings or patient accounts are preloaded.
 
-[Setup](#local-setup) · [Patient journey](#patient-journey) · [Architecture](src/README.md) · [Database](migrations/README.md) · [Operations](OPERATIONS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Setup](#local-setup) · [Patient journey](#patient-journey) · [Architecture](src/README.md) · [Database](migrations/README.md) · [Testing](tests/README.md) · [Automation](.github/README.md) · [Operations](OPERATIONS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Patient journey
 
@@ -34,13 +34,17 @@ flowchart TD
 
 ## Local setup
 
-Use Node.js 22.13 or newer and npm. Start from the project root. Linux users can install Poppler for PDF text extraction. Printed image OCR uses the bundled English Tesseract data.
+Use Node.js 22.13 or newer in the Node 22 line with npm. CI and Docker use that line. Skip the first two commands from an existing checkout. Linux users can install Poppler for PDF text extraction. Printed image OCR uses the bundled English Tesseract data.
 
 ```bash
+git clone --branch dev https://github.com/muhammadali382/SDG_03.git
+cd SDG_03
 npm ci --ignore-scripts
 test -f .env.local || cp .env.example .env.local
 npm run dev
 ```
+
+If you are upgrading from the SQLite version, read the [backup and import procedure](migrations/README.md#legacy-sqlite-import) before creating any accounts. The app leaves the old database in place.
 
 Open [localhost:3000](http://localhost:3000). With an empty `DATABASE_URL`, development uses a local PostgreSQL engine in `.data/postgres`. The development command applies pending migrations first. Stop the server before running a second process against the embedded database. Production requires PostgreSQL and a separate session secret.
 
@@ -73,29 +77,39 @@ Booking, messaging, records and doctor sign-off work without external API creden
 | `npm run db:migrate` | Apply numbered SQL migrations |
 | `npm run db:import -- /path/to/backup.db` | Import a legacy SQLite backup into an empty database |
 | `npm run admin:create` | Create a new administrator from environment variables |
+| `npm run format:check` | Check formatting without editing files. Use `npm run format` to apply it. |
 | `npm run lint` | ESLint and repository rules |
 | `npm run typecheck` | Generate Next route types and run strict TypeScript |
 | `npm test` | Run unit and database integration tests |
-| `npm run verify` | Lint, type-check, test and build |
+| `npm run verify` | Check formatting, lint, type-check, test and build |
 | `npm start` | Run a production build |
-| `npm run smoke` | Exercise a running disposable app at localhost port 3000. Creates a synthetic account. |
+| `npm run smoke` | Exercise a running production build on loopback. Creates a synthetic patient. |
+| `bash scripts/check-container.sh` | Build both images, migrate a disposable PostgreSQL database, check HTTP routes and remove the test stack |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-  Web[Next.js web app] --> Routes[Route handlers]
-  Routes --> Identity[Signed session and active role]
-  Identity --> Care[Booking and visit services]
-  Identity --> Tools[AI and OCR services]
-  Care --> DB[(PostgreSQL)]
+  subgraph UI["Next.js App Router"]
+    Public["Search and registration"]
+    Private["Patient, doctor and admin dashboards"]
+  end
+  Public --> Directory["Public directory and auth routes"]
+  Private --> Session["Resolve cookie and current role"]
+  Session --> Care["Care commands and records"]
+  Session --> Tools["Patient tools"]
+  Directory --> DB[("PostgreSQL")]
+  Session --> DB
+  Care --> DB
   Tools --> DB
-  Tools --> OCR[Local text extraction]
-  Tools --> AI[Optional Groq API]
-  Care --> Hosted[Optional payment and video providers]
+  Tools --> OCR["Local OCR and PDF text"]
+  Tools --> AI["Groq when configured"]
+  Care -->|Consented draft| AI
+  Care --> Checkout["Optional checkout adapter"]
+  Private -->|Online visits| Video["External video room"]
 ```
 
-Next.js 16, React 19, TypeScript 6 and Tailwind CSS 3 share one repository. Parameterized SQL and database constraints enforce the visit lifecycle. Zod validates care commands. Development and tests can run PostgreSQL locally via PGlite. Deployed instances use the `pg` connection pool. See [the code map](src/README.md) for API responsibilities and [the schema guide](migrations/README.md) for relationships.
+Next.js 16, React 19, TypeScript 6 and Tailwind CSS 3 share one repository. Parameterized SQL and database constraints enforce the visit lifecycle. Zod validates care commands. Development and tests can run PostgreSQL locally via PGlite. Deployed instances use the `pg` connection pool. See [the booking sequence](src/README.md#booking-and-completion), [AI data flow](src/README.md#ai-boundaries) and [database diagrams](migrations/README.md#core-relationships).
 
 ## Release scope
 
@@ -106,6 +120,8 @@ Next.js 16, React 19, TypeScript 6 and Tailwind CSS 3 share one repository. Para
 - A doctor's confirmation is an application record. The product has not been certified as an electronic prescribing service. AI content requires independent clinical review.
 
 ## Development and release
+
+Run `npm run verify` before review. Run `bash scripts/check-container.sh` with Docker available to test the production build and database together. [Test fixtures and expected results](tests/README.md) use synthetic accounts.
 
 Develop on `dev`. Open a pull request for `main` after checks pass. CI uses a disposable PostgreSQL service. Container publication and deployment are opt-in. See [operations](OPERATIONS.md#release-workflow) and [the changelog](CHANGELOG.md).
 

@@ -15,6 +15,7 @@ TabeebCare is a Next.js application with browser components, server-only modules
 | `components/layout` | Navigation, language preferences, notices and footer |
 | `server/security` | Signed cookie checks, session revocation and request throttling |
 | `server/services` | Commands, scoped reads, AI, payments and account links |
+| `server/services/care` | Command validation, permissions, slot locks, visit transitions and notifications |
 | `server/db` | Database clients, migration runner and account repositories |
 | `lib/rag` | Keyword-ranked reference notes used for symptom questions |
 | `types` | Shared data contracts |
@@ -83,9 +84,30 @@ Send JSON to `POST /api/care` using the session cookie. Identifiers come from th
 | Administrator | `verify`, `active`, `publish` |
 | Signed-in account | `seen` |
 
-Field validation lives in [commands.ts](server/services/commands.ts). The UI reloads the workspace after a successful command. Visit messages refresh every 15 seconds while the page is visible. The read model currently loads full visit histories. Add pagination and separate message queries before scaling.
+[Command schemas and roles](server/services/care/command.ts) reject invalid requests before [the dispatcher](server/services/commands.ts) starts a transaction. [Bookings](server/services/care/booking.ts) lock the patient and requested slot. [Visit updates](server/services/care/visits.ts) lock the appointment and verify participation. [Practice changes](server/services/care/practice.ts) control approval and availability. An error rolls back mutations, notifications and the audit event together.
+
+A missing or revoked session returns `401`. An incompatible role returns `403`. Downloads deliberately return `404` when a document is unavailable to that user. A stale slot or closed visit can return `409`. Reload availability before asking the patient to choose another time.
+
+The UI reloads the workspace after a successful command. Visit messages refresh every 15 seconds while the page is visible. The read model currently loads full visit histories. Add pagination and separate message queries before scaling.
 
 ## AI boundaries
+
+```mermaid
+flowchart TD
+  Input["Symptom message"] --> Check{"Emergency phrase?"}
+  Check -->|Yes| Local["Show the local emergency banner"]
+  Check -->|No| Config{"Groq configured?"}
+  Config -->|No| Offline["Return service unavailable"]
+  Config -->|Yes| Context["Read profile and rank protocol notes"]
+  Context --> Prompt["Assemble context and safety rules"]
+  Prompt --> Model["Request a streamed reply"]
+  Model --> Meta["Separate retrieval metadata from reply text"]
+  Meta --> View["Show reply and explanation"]
+  Model --> Save["Save transcript by patient and thread"]
+  Local --> Save
+```
+
+The triage endpoint returns UTF-8 text. Model replies begin with one `data: ` JSON metadata line and a blank line. The remainder is plain text. A local emergency reply skips the metadata header. The [stream reader](features/triage/read-stream.ts) handles fragmented headers and multi-byte text without putting the metadata into the next prompt.
 
 The browser and server check for emergency phrases. The server can return an emergency response without contacting the model. Other symptom requests use patient context and up to two keyword-matched protocol notes. The server persists a chat under one UUID scoped to the account. Guided reports keep their own transcript and structured report. Medication explanations exclude a schedule field. A doctor enters each prescription line separately.
 
