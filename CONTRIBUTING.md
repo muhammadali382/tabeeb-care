@@ -34,7 +34,7 @@ Run `bash scripts/check-container.sh` to test the production images and migratio
 
 ### Dependency changes
 
-Use exact direct versions. Commit the manifest and lockfile together. Check `npm outdated` and `npm audit`, review release notes for breaking changes and verify with a clean install. Keep Node’s major version aligned across `.nvmrc`, the container images and `@types/node`. See [repository automation](.github/README.md) for update and release jobs.
+Use exact direct versions. Commit the manifest and lockfile together. Check `npm outdated` and `npm audit`, review release notes for breaking changes and verify with a clean install. Keep Node’s major version aligned across `.nvmrc`, the container images and `@types/node`. See [repository automation](.github/AUTOMATION.md) for update and release jobs.
 
 ### Manual acceptance checklist
 

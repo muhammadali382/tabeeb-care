@@ -1,26 +1,31 @@
 # TabeebCare · طبیب کیئر
 
-TabeebCare connects patients in Pakistan with a practice before, during and after a visit. Patients choose a doctor, share selected information and return for the doctor's summary. Doctors publish appointment times and manage their own consultations. Administrators review professional registrations and accounts.
+[![Verify TabeebCare](https://github.com/muhammadali382/tabeeb-care/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muhammadali382/tabeeb-care/actions/workflows/ci.yml?query=branch%3Amain)
+[![License MIT](https://img.shields.io/badge/license-MIT-0d9488)](LICENSE)
+
+TabeebCare helps patients in Pakistan find a doctor, book an appointment for themselves or a family member, and return for a signed visit summary. Patients choose which records to share. Doctors manage their availability and consultations. Administrators review applications and moderate feedback.
+
+The project began as an SDG 3 hackathon entry at Minhaj University Lahore. The current version pairs appointment management with optional health literacy tools in English, Urdu and Roman Urdu.
 
 **Development release. Use fictional data.** Clinical content, provider agreements, retention, disaster recovery and operational controls need review before real patient use. No doctors, ratings or patient accounts are preloaded.
 
-[Setup](#local-setup) · [Patient journey](#patient-journey) · [Architecture](src/README.md) · [Database](migrations/README.md) · [Testing](tests/README.md) · [Automation](.github/README.md) · [Operations](OPERATIONS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Quick start](#local-setup) · [Try all roles](#try-the-three-roles) · [Architecture](#architecture) · [API](src/README.md#api-reference) · [Database](migrations/README.md) · [Testing](tests/README.md) · [Automation](.github/AUTOMATION.md) · [Operations](OPERATIONS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Patient journey
 
 ```mermaid
 flowchart TD
-  A[Find a doctor] --> B[Compare fees and times]
-  B --> C[Book for self or family]
-  C --> D[Choose records to share]
-  D --> E{Visit type}
-  E --> F[In clinic]
-  E --> G[Online conversation]
-  G --> H[Doctor reviews and signs]
-  F --> H
-  H --> I[Summary and prescription]
-  I --> J[Follow-up and reminders]
-  H --> K[Receipt and feedback]
+  Search["Compare doctors, fees and times"] --> Choose["Select patient and optional records"]
+  Choose --> Check{"Slot still open?"}
+  Check -->|No| Search
+  Check -->|Yes| Booked["Appointment booked"]
+  Booked --> Visit{"Visit type"}
+  Visit -->|Clinic| Clinic["In-person visit"]
+  Visit -->|Online| Chat["Private conversation"]
+  Clinic --> Signed["Doctor signs visit summary"]
+  Chat --> Signed
+  Signed --> Records["Summary, prescriptions and follow-up"]
+  Signed --> Feedback["Receipt and feedback"]
 ```
 
 | Area | Available today |
@@ -34,11 +39,11 @@ flowchart TD
 
 ## Local setup
 
-Use Node.js 22.13 or newer in the Node 22 line with npm. CI and Docker use that line. Skip the first two commands from an existing checkout. Linux users can install Poppler for PDF text extraction. Printed image OCR uses the bundled English Tesseract data.
+Install Git, Node.js 22.13 or later in the 22.x series, and npm. The commands below start the default branch with an embedded development database. Skip the first two commands if you already have a checkout. For development, follow the [contributor setup](CONTRIBUTING.md#setup).
 
 ```bash
-git clone --branch dev https://github.com/muhammadali382/SDG_03.git
-cd SDG_03
+git clone https://github.com/muhammadali382/tabeeb-care.git
+cd tabeeb-care
 npm ci --ignore-scripts
 test -f .env.local || cp .env.example .env.local
 npm run dev
@@ -48,7 +53,7 @@ If you are upgrading from the SQLite version, read the [backup and import proced
 
 Open [localhost:3000](http://localhost:3000). With an empty `DATABASE_URL`, development uses a local PostgreSQL engine in `.data/postgres`. The development command applies pending migrations first. Stop the server before running a second process against the embedded database. Production requires PostgreSQL and a separate session secret.
 
-Booking, messaging, records and doctor sign-off work without external API credentials. See [environment settings](OPERATIONS.md#configuration) for optional services. Never put secrets in a client variable or commit local configuration.
+Booking, messaging, records and doctor sign-off work without external API credentials. Install Poppler for PDF text extraction. Printed image OCR uses bundled English Tesseract data. See [environment settings](OPERATIONS.md#configuration) for Groq, mail, video and checkout. Keep credentials out of client variables and version control.
 
 ### Try the three roles
 
@@ -123,6 +128,6 @@ Next.js 16, React 19, TypeScript 6 and Tailwind CSS 3 share one repository. Para
 
 Run `npm run verify` before review. Run `bash scripts/check-container.sh` with Docker available to test the production build and database together. [Test fixtures and expected results](tests/README.md) use synthetic accounts.
 
-Develop on `dev`. Open a pull request for `main` after checks pass. CI uses a disposable PostgreSQL service. Container publication and deployment are opt-in. See [operations](OPERATIONS.md#release-workflow) and [the changelog](CHANGELOG.md).
+The default branch is [main](https://github.com/muhammadali382/tabeeb-care/tree/main). Work on [dev](https://github.com/muhammadali382/tabeeb-care/tree/dev) and [compare it with main](https://github.com/muhammadali382/tabeeb-care/compare/main...dev) for release review. CI checks the application against disposable PostgreSQL and exercises the production containers. Container publication and deployment are opt-in. See [operations](OPERATIONS.md#release-workflow) and [the changelog](CHANGELOG.md).
 
 Licensed under the [MIT License](LICENSE).
